@@ -57,22 +57,22 @@
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
   .btn-primary {
-    @apply btn bg-[#FFA022] text-white shadow-[0_4px_14px_rgba(255,160,34,0.30)] hover:bg-primary-600 hover:shadow-[0_6px_18px_rgba(255,160,34,0.40)] active:bg-primary-700;
+    @apply btn bg-[#FFA022] text-white shadow-none hover:bg-primary-600 active:bg-primary-700;
   }
   .btn-accent {
-    @apply btn bg-brand-orange text-white shadow-[0_4px_14px_rgba(255,122,24,0.30)] hover:brightness-95 hover:shadow-[0_6px_18px_rgba(255,122,24,0.40)];
+    @apply btn bg-brand-orange text-white shadow-none hover:brightness-95;
   }
   .btn-outline {
     @apply btn border border-surface-line bg-white text-ink-700 hover:bg-surface-muted hover:text-ink-900 shadow-none;
   }
   .btn-outline-primary {
-    @apply btn border border-primary-400 bg-white text-primary-600 hover:bg-primary-50 active:bg-primary-100/50;
+    @apply btn border border-primary-400 bg-white text-primary-600 hover:bg-primary-50 active:bg-primary-100/50 shadow-none;
   }
   .btn-ghost {
-    @apply btn text-ink-500 hover:bg-surface-muted hover:text-ink-900;
+    @apply btn text-ink-500 hover:bg-surface-muted hover:text-ink-900 shadow-none;
   }
   .btn-danger {
-    @apply btn bg-danger-500 text-white shadow-[0_4px_14px_rgba(239,68,68,0.25)] hover:bg-danger-600;
+    @apply btn bg-danger-500 text-white shadow-none hover:bg-danger-600;
   }
   .input {
     @apply w-full rounded-xl border border-surface-line bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-primary-400 focus:ring-4 focus:ring-primary-100 disabled:bg-surface-muted disabled:text-ink-400;

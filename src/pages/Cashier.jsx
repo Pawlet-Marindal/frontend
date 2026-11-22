@@ -63,9 +63,9 @@ function ProductCard({ p, qty, onAdd, onInc, onDec }) {
         </span>
         <ProductThumb product={p} className="mt-5 aspect-[4/3] w-full rounded-xl" iconSize={46} />
       </div>
-      <p className="mt-3 line-clamp-2 min-h-[40px] text-[14px] font-bold leading-snug text-ink-900">{p.nama}</p>
-      <p className="-mt-3 text-[13px] font-semibold text-ink-700">{rupiah(p.hargaJual)}</p>
-      <div className="mt-3">
+      <p className="mt-2.5 line-clamp-2 text-[13.5px] font-bold leading-snug text-ink-900 sm:mt-3 sm:text-[14px]">{p.nama}</p>
+      <p className="mt-1 text-[13px] font-semibold tabular-nums text-ink-700">{rupiah(p.hargaJual)}</p>
+      <div className="mt-auto pt-3">
         {qty === undefined ? (
           <motion.button
             whileTap={{ scale: 0.97 }}

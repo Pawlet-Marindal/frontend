@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -9,7 +9,7 @@ import {
   KeyRound,
   Mail,
 } from 'lucide-react';
-import mockupImage from '../assets/mockup.png';
+import mockupFallback from '../assets/mockup.png';
 import Logo from '../components/Logo';
 import { Modal } from '../components/Modal';
 import { Field } from '../components/Field';
@@ -18,7 +18,7 @@ import { ROLE_HOME, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { authService } from '../services/authService';
 import { USE_MOCK } from '../services/http';
-import { fadeUp, stagger } from '../components/motion';
+import { easeOutExpo, fadeUp, stagger } from '../components/motion';
 import { cx } from '../utils/format';
 
 const DEMO = [
@@ -72,6 +72,14 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [mockupLoaded, setMockupLoaded] = useState(false);
+  const mockupRef = useRef(null);
+
+  useEffect(() => {
+    if (mockupRef.current?.complete && mockupRef.current?.naturalWidth > 0) {
+      setMockupLoaded(true);
+    }
+  }, []);
 
   if (user) return <Navigate to={ROLE_HOME[user.role]} replace />;
 
@@ -185,16 +193,32 @@ export default function Login() {
 
         {/* Framed window mockup */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.97, x: 20 }}
+          initial={{ opacity: 0, scale: 0.985, x: 14 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="absolute top-8 bottom-8 left-16 right-0 origin-left rounded-l-2xl border-y-[3.5px] border-l-[3.5px] border-[#181C26] bg-[#181C26] shadow-[-16px_24px_50px_rgba(15,23,42,0.14)] overflow-hidden xl:left-20 xl:top-12 xl:bottom-12"
+          transition={{ duration: 0.34, ease: easeOutExpo }}
+          className="absolute top-8 bottom-8 left-16 right-0 origin-left rounded-l-2xl border-y-[3.5px] border-l-[3.5px] border-[#181C26] bg-[#F8FAFC] shadow-[-16px_24px_50px_rgba(15,23,42,0.14)] overflow-hidden xl:left-20 xl:top-12 xl:bottom-12"
         >
-          <img
-            src={mockupImage}
-            alt="Dashboard Mockup"
-            className="h-full w-auto min-w-full max-w-none object-cover object-left-top pointer-events-none"
-          />
+          {!mockupLoaded && (
+            <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-[#F8FAFC] via-[#EEF2F7] to-[#E2E8F0]" aria-hidden="true" />
+          )}
+          <picture className="block h-full w-full">
+            <source srcSet="/mockup.webp" type="image/webp" />
+            <img
+              ref={mockupRef}
+              src={mockupFallback}
+              alt="Dashboard Mockup"
+              width={1920}
+              height={1080}
+              loading="eager"
+              decoding="sync"
+              fetchPriority="high"
+              onLoad={() => setMockupLoaded(true)}
+              className={cx(
+                'h-full w-auto min-w-full max-w-none object-cover object-left-top pointer-events-none transition-opacity duration-150',
+                mockupLoaded ? 'opacity-100' : 'opacity-0'
+              )}
+            />
+          </picture>
         </motion.div>
       </div>
 
