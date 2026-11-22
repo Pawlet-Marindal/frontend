@@ -33,14 +33,14 @@ function KpiCard({ title, value, change, icon: Icon, tone, to, loading, error })
   const up = change > 0;
   const flat = !change;
   return (
-    <motion.div variants={fadeUp} whileHover={{ y: -3 }} className="card p-5 transition-all hover:shadow-md">
-      <div className="flex items-start justify-between">
-        <div>
+    <motion.div variants={fadeUp} whileHover={{ y: -3 }} className="card min-w-0 p-5 transition-all hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <p className="text-[13px] font-semibold text-ink-500">{title}</p>
           {loading ? (
             <Skeleton className="mt-2 h-8 w-36" />
           ) : (
-            <p className="mt-1.5 text-[24px] font-bold tracking-tight text-ink-900 sm:text-[26px]">
+            <p className="mt-1.5 break-words text-[22px] font-bold tabular-nums tracking-tight text-ink-900 sm:text-[24px] lg:text-[26px]">
               {error ? '—' : <AnimatedNumber value={value} format="rupiah" />}
             </p>
           )}
@@ -298,24 +298,21 @@ export default function Dashboard() {
           </div>
 
           <div className="overflow-x-auto border-t border-surface-line">
-            <table className="w-full min-w-[920px]">
+            <table className="hidden w-full lg:table">
               <thead className="bg-surface-muted/60">
                 <tr>
-                  <th className="th w-10">
-                    <input type="checkbox" className="h-4 w-4 rounded-md border-surface-line accent-primary-500" readOnly />
-                  </th>
                   {[
-                    'ID Transaksi',
-                    'Waktu & Tanggal',
-                    'Nama Karyawan',
-                    'Item Terjual',
-                    'Total Modal',
-                    'Total Penjualan',
-                    'Keuntungan',
+                    { label: 'ID', align: 'text-left' },
+                    { label: 'Waktu', align: 'text-left' },
+                    { label: 'Karyawan', align: 'text-left' },
+                    { label: 'Item Terjual', align: 'text-left' },
+                    { label: 'Modal', align: 'text-right' },
+                    { label: 'Penjualan', align: 'text-right' },
+                    { label: 'Keuntungan', align: 'text-right' },
                   ].map((h) => (
-                    <th key={h} className="th">
-                      <span className="inline-flex items-center gap-1.5">
-                        {h}
+                    <th key={h.label} className={cx('th !px-2.5 xl:!px-8', h.align)}>
+                      <span className={cx('inline-flex items-center gap-1', h.align === 'text-right' && 'justify-end')}>
+                        {h.label}
                         <ArrowUpDown size={11} className="text-ink-400" />
                       </span>
                     </th>
@@ -323,46 +320,43 @@ export default function Dashboard() {
                 </tr>
               </thead>
               {!recent.loading && !recent.error && recent.data?.data.length > 0 && (
-                <motion.tbody key={`${month}-${term}-${employeeId}`} variants={stagger(0.05, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
+                <motion.tbody key={`${month}-${term}-${employeeId}`} variants={stagger(0.035, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
                   {recent.data.data.map((t) => {
                     const sum = summarizeItems(t.items);
                     return (
-                      <motion.tr key={t.id} variants={rowVariant} className="transition-colors hover:bg-primary-50/20">
-                        <td className="td w-10">
-                          <input type="checkbox" className="h-4 w-4 rounded-md border-surface-line accent-primary-500" readOnly />
-                        </td>
-                        <td className="td">
-                          <Link to={`/riwayat-transaksi?q=${t.id}`} className="font-bold text-ink-900 hover:underline">
+                      <motion.tr key={t.id} variants={rowVariant} className="transition-colors hover:bg-primary-50/25">
+                        <td className="td !px-2.5 whitespace-nowrap tabular-nums xl:!px-8">
+                          <Link to={`/riwayat-transaksi?q=${t.id}`} className="font-bold text-ink-900 hover:text-primary-600 hover:underline">
                             #{t.id}
                           </Link>
                         </td>
-                        <td className="td">
+                        <td className="td !px-2.5 whitespace-nowrap xl:!px-8">
                           <p className="font-semibold text-ink-900">{dateShort(t.createdAt)}</p>
-                          <p className="text-[11.5px] text-ink-400">{timeWib(t.createdAt)}</p>
+                          <p className="text-[11px] tabular-nums text-ink-400">{timeWib(t.createdAt)}</p>
                         </td>
-                        <td className="td">
-                          <div className="flex items-center gap-2.5">
-                            <span className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold tracking-wider shadow-2xs', avatarColor(t.employeeName))}>
+                        <td className="td !px-2.5 xl:!px-8">
+                          <div className="flex items-center gap-2">
+                            <span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10.5px] font-bold tracking-wider shadow-2xs', avatarColor(t.employeeName))}>
                               {initials(t.employeeName)}
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate text-[13.5px] font-bold text-ink-900">{t.employeeName}</p>
-                              <p className="truncate text-[11.5px] text-ink-400">Kasir Toko</p>
+                              <p className="max-w-[115px] truncate text-[12.5px] font-bold text-ink-900 xl:max-w-[150px]">{t.employeeName}</p>
+                              <p className="truncate text-[11px] text-ink-400">Kasir Toko</p>
                             </div>
                           </div>
                         </td>
-                        <td className="td">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-md border border-surface-line/80 bg-white px-2.5 py-0.5 text-xs font-semibold text-ink-700 shadow-2xs">
+                        <td className="td !px-2.5 xl:!px-8">
+                          <div className="flex items-center gap-1.5">
+                            <span className="max-w-[105px] truncate rounded-md border border-surface-line/80 bg-white px-2 py-0.5 text-[11.5px] font-semibold text-ink-700 shadow-2xs xl:max-w-[150px]">
                               {sum.label}
                             </span>
-                            <span className="text-[11.5px] font-medium text-ink-400">{numberId(sum.count)} item</span>
+                            <span className="whitespace-nowrap text-[11px] font-medium tabular-nums text-ink-400">{numberId(sum.count)} item</span>
                           </div>
                         </td>
-                        <td className="td font-medium text-ink-700">{rupiah(t.totalModal)}</td>
-                        <td className="td font-bold text-ink-900">{rupiah(t.totalPenjualan)}</td>
-                        <td className="td">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200/50">
+                        <td className="td !px-2.5 whitespace-nowrap text-right font-medium tabular-nums text-ink-700 xl:!px-8">{rupiah(t.totalModal)}</td>
+                        <td className="td !px-2.5 whitespace-nowrap text-right font-bold tabular-nums text-ink-900 xl:!px-8">{rupiah(t.totalPenjualan)}</td>
+                        <td className="td !px-2.5 whitespace-nowrap text-right tabular-nums xl:!px-8">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/50 bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             {rupiah(t.keuntungan)}
                           </span>
@@ -373,6 +367,33 @@ export default function Dashboard() {
                 </motion.tbody>
               )}
             </table>
+            {!recent.loading && !recent.error && recent.data?.data.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4 lg:hidden">
+                {recent.data.data.map((t) => {
+                  const sum = summarizeItems(t.items);
+                  return (
+                    <div key={t.id} className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-surface-line bg-white p-3.5 shadow-2xs">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <Link to={`/riwayat-transaksi?q=${t.id}`} className="font-bold text-ink-900 hover:underline">#{t.id}</Link>
+                        <span className="text-[11.5px] text-ink-400">{dateShort(t.createdAt)} · {timeWib(t.createdAt)}</span>
+                      </div>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold tracking-wider shadow-2xs', avatarColor(t.employeeName))}>{initials(t.employeeName)}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-bold text-ink-900">{t.employeeName}</p>
+                          <p className="line-clamp-2 text-[11.5px] text-ink-400">{sum.label} · {numberId(sum.count)} item</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-end justify-between gap-2 border-t border-surface-line pt-2.5 text-[12px]">
+                        <div className="min-w-0"><p className="text-ink-400">Modal</p><p className="font-medium tabular-nums text-ink-700">{rupiah(t.totalModal)}</p></div>
+                        <div className="min-w-0"><p className="text-ink-400">Penjualan</p><p className="font-bold tabular-nums text-ink-900">{rupiah(t.totalPenjualan)}</p></div>
+                        <div className="min-w-0"><p className="text-ink-400">Keuntungan</p><p className="font-bold tabular-nums text-emerald-700">{rupiah(t.keuntungan)}</p></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {recent.loading && <TableSkeleton rows={5} cols={6} />}
             {recent.error && <ErrorState compact error={recent.error} title="Transaksi gagal dimuat" onRetry={recent.reload} />}
             {!recent.loading && !recent.error && recent.data?.data.length === 0 && (

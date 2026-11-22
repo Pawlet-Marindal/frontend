@@ -80,7 +80,7 @@ function StoreTab({ canEdit }) {
       </Field>
       {canEdit && (
         <div className="sm:col-span-2">
-          <button className="btn-primary" disabled={busy}>
+          <button className="btn-primary w-full sm:w-auto" disabled={busy}>
             {busy && <Spinner size={16} />} Simpan Profil Toko
           </button>
         </div>
@@ -158,7 +158,7 @@ function AccountTab() {
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-8 lg:grid-cols-2">
       <form onSubmit={saveProfile} noValidate className="space-y-5">
         <div>
           <h3 className="text-[16px] font-bold text-ink-900">Foto Profil &amp; Data Akun</h3>
@@ -255,7 +255,7 @@ function AccountTab() {
             readOnly
           />
         </Field>
-        <button className="btn-primary" disabled={pBusy}>
+        <button className="btn-primary w-full sm:w-auto" disabled={pBusy}>
           {pBusy && <Spinner size={16} />} Simpan Perubahan
         </button>
       </form>
@@ -271,7 +271,7 @@ function AccountTab() {
         <Field label="Konfirmasi Password Baru" htmlFor="pw-konf" error={wErr.konfirmasi}>
           <input id="pw-konf" type="password" autoComplete="new-password" className={cx('input', wErr.konfirmasi && 'input-error')} value={pw.konfirmasi} onChange={(e) => { setPw({ ...pw, konfirmasi: e.target.value }); setWErr({}); }} />
         </Field>
-        <button className="btn-outline-primary" disabled={wBusy}>{wBusy && <Spinner size={16} />} Ubah Password</button>
+        <button className="btn-outline-primary w-full sm:w-auto" disabled={wBusy}>{wBusy && <Spinner size={16} />} Ubah Password</button>
       </form>
     </div>
   );
@@ -286,7 +286,7 @@ function PrefsTab() {
       <Toggle label="Konfirmasi sebelum menyimpan transaksi" description="Tampilkan dialog konfirmasi saat menekan Simpan Transaksi di kasir." checked={prefs.confirmBeforeSave} onChange={(v) => update({ confirmBeforeSave: v })} />
       <div className="py-3">
         <label className="label" htmlFor="rows">Jumlah baris per halaman</label>
-        <select id="rows" className="input max-w-[200px]" value={prefs.rowsPerPage} onChange={(e) => { update({ rowsPerPage: Number(e.target.value) }); toast.success('Preferensi disimpan'); }}>
+        <select id="rows" className="input w-full sm:max-w-[200px]" value={prefs.rowsPerPage} onChange={(e) => { update({ rowsPerPage: Number(e.target.value) }); toast.success('Preferensi disimpan'); }}>
           {[10, 20, 50].map((n) => <option key={n} value={n}>{n} baris</option>)}
         </select>
         <p className="mt-1.5 text-xs text-ink-400">Berlaku untuk tabel Daftar Produk dan Riwayat Transaksi.</p>

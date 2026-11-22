@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
+import { easeOutExpo } from '../components/motion';
 
 const KEY = 'marindal:prefs';
 const DEFAULTS = { reduceMotion: false, rowsPerPage: 10, confirmBeforeSave: false };
@@ -24,7 +25,9 @@ export function PrefsProvider({ children }) {
 
   return (
     <PrefsContext.Provider value={value}>
-      <MotionConfig reducedMotion={prefs.reduceMotion ? 'always' : 'user'}>{children}</MotionConfig>
+      <MotionConfig reducedMotion={prefs.reduceMotion ? 'always' : 'user'} transition={{ duration: 0.28, ease: easeOutExpo }}>
+        {children}
+      </MotionConfig>
     </PrefsContext.Provider>
   );
 }

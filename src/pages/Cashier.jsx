@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { CheckCircle2, ChevronLeft, ChevronRight, Minus, PackageSearch, Plus, Receipt, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Minus, PackageSearch, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import ProductThumb from '../components/ProductThumb';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { EmptyState, ErrorState, Skeleton, Spinner } from '../components/States';
-import { rowVariant, stagger } from '../components/motion';
+import { easeOutExpo, rowVariant, spring, stagger } from '../components/motion';
 import { usePrefs } from '../context/PrefsContext';
 import { useToast } from '../context/ToastContext';
 import { useDebounce, useFetch, useMediaQuery } from '../hooks/hooks';
@@ -24,11 +24,11 @@ function Stepper({ value, onMinus, onPlus, plusDisabled, minusDisabled, filled =
   const btn = filled ? 'text-white hover:bg-white/20' : 'text-ink-700 hover:bg-white';
   return (
     <div className={cx('flex items-center justify-between rounded-lg', filled ? 'bg-brand-orange text-white' : 'bg-surface-muted')}>
-      <button onClick={onMinus} disabled={minusDisabled} className={cx('grid h-9 w-9 place-items-center rounded-lg transition disabled:opacity-40', btn)} aria-label="Kurangi">
+      <button onClick={onMinus} disabled={minusDisabled} className={cx('grid h-10 w-10 place-items-center rounded-lg transition disabled:opacity-40 lg:h-9 lg:w-9', btn)} aria-label="Kurangi">
         <Minus size={15} />
       </button>
-      <span className="text-sm font-bold">{value}</span>
-      <button onClick={onPlus} disabled={plusDisabled} className={cx('grid h-9 w-9 place-items-center rounded-lg transition disabled:opacity-40', btn)} aria-label="Tambah">
+      <span className="text-sm font-bold tabular-nums">{value}</span>
+      <button onClick={onPlus} disabled={plusDisabled} className={cx('grid h-10 w-10 place-items-center rounded-lg transition disabled:opacity-40 lg:h-9 lg:w-9', btn)} aria-label="Tambah">
         <Plus size={15} />
       </button>
     </div>
@@ -95,7 +95,7 @@ function CartPanel({ lines, errors, totals, saving, onQty, onInc, onDec, onRemov
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
+      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
         {lines.length === 0 ? (
           <EmptyState icon={ShoppingBasket} title="Keranjang masih kosong" message="Pilih produk di samping lalu tekan “Keranjang” untuk memulai transaksi." />
         ) : (
@@ -103,7 +103,13 @@ function CartPanel({ lines, errors, totals, saving, onQty, onInc, onDec, onRemov
             {lines.map(({ product: p, qty }) => {
               const err = errors[p.id] || serverErrors[p.id];
               return (
-                <motion.div key={p.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                <motion.div
+                  key={p.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.2, ease: easeOutExpo }}
+                >
                   <div className="flex gap-3 py-3">
                     <ProductThumb product={p} className="h-14 w-14" iconSize={24} />
                     <div className="min-w-0 flex-1">
@@ -152,7 +158,7 @@ function CartPanel({ lines, errors, totals, saving, onQty, onInc, onDec, onRemov
           </motion.span>
         </div>
         <motion.button whileTap={{ scale: 0.98 }} onClick={onSave} disabled={saving || lines.length === 0} className="btn-accent mt-1 w-full py-3 text-[15px]">
-          {saving ? <Spinner size={17} /> : <Receipt size={17} />} {saving ? 'Menyimpan…' : 'Simpan Transaksi'}
+          {saving ? <Spinner size={17} /> : <CheckCircle2 size={17} />} {saving ? 'Menyimpan…' : 'Simpan Transaksi'}
         </motion.button>
         {lines.length === 0 && <p className="text-center text-xs text-ink-400">Pilih minimal satu produk untuk menyimpan.</p>}
       </div>
@@ -161,9 +167,9 @@ function CartPanel({ lines, errors, totals, saving, onQty, onInc, onDec, onRemov
 }
 
 const Row = ({ label, value, tone = 'text-ink-700', muted }) => (
-  <div className="flex items-center justify-between text-[13px]">
-    <span className={cx(muted ? 'italic text-ink-500' : 'text-ink-500')}>{label}</span>
-    <span className={cx('font-semibold', tone)}>{value}</span>
+  <div className="flex items-center justify-between gap-2 text-[13px]">
+    <span className={cx('min-w-0', muted ? 'italic text-ink-500' : 'text-ink-500')}>{label}</span>
+    <span className={cx('shrink-0 font-semibold tabular-nums', tone)}>{value}</span>
   </div>
 );
 
@@ -297,7 +303,7 @@ export default function Cashier() {
       <PageHeader title="Transaksi Baru" subtitle="Pilih produk untuk disimpan menjadi transaksi baru" />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px]">
-        <div>
+        <div className="min-w-0">
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" />
             <input
@@ -325,7 +331,7 @@ export default function Cashier() {
                 const active = category === value;
                 return (
                   <button key={t} role="tab" aria-selected={active} onClick={() => setCategory(value)} className={cx('relative shrink-0 rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold transition-colors', active ? 'border-transparent text-white' : 'border-surface-line bg-white text-ink-700 hover:bg-surface-muted')}>
-                    {active && <motion.span layoutId="cashier-tab" className="absolute inset-0 rounded-lg bg-ink-900" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                    {active && <motion.span layoutId="cashier-tab" className="absolute inset-0 rounded-lg bg-ink-900" transition={spring} />}
                     <span className="relative z-10">{t}</span>
                   </button>
                 );

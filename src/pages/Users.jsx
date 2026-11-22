@@ -173,40 +173,40 @@ export default function Users() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]">
+          <table className="hidden w-full min-w-[700px] lg:table">
             <thead className="bg-surface-muted/60">
               <tr>
-                <th className="th w-10">
-                  <input type="checkbox" className="h-4 w-4 rounded-md border-surface-line accent-primary-500" readOnly />
-                </th>
-                {['Pengguna', 'Peran', 'Status', 'Dibuat', 'Aksi'].map((h) => (
-                  <th key={h} className="th">
-                    <span className="inline-flex items-center gap-1.5">
-                      {h}
-                      <ArrowUpDown size={11} className="text-ink-400" />
+                {[
+                  { label: 'Pengguna', align: 'text-left' },
+                  { label: 'Peran', align: 'text-left' },
+                  { label: 'Status', align: 'text-left' },
+                  { label: 'Dibuat', align: 'text-left' },
+                  { label: 'Aksi', align: 'text-right' },
+                ].map((h) => (
+                  <th key={h.label} className={cx('th', h.align)}>
+                    <span className={cx('inline-flex items-center gap-1.5', h.align === 'text-right' && 'justify-end')}>
+                      {h.label}
+                      {h.label !== 'Aksi' && <ArrowUpDown size={11} className="text-ink-400" />}
                     </span>
                   </th>
                 ))}
               </tr>
             </thead>
             {!loading && !error && rows.length > 0 && (
-              <motion.tbody key={term} variants={stagger(0.04, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
+              <motion.tbody key={term} variants={stagger(0.035, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
                 {rows.map((u) => (
                   <motion.tr key={u.id} variants={rowVariant} className="transition-colors hover:bg-surface-muted/50">
-                    <td className="td w-10">
-                      <input type="checkbox" className="h-4 w-4 rounded-md border-surface-line accent-primary-500" readOnly />
-                    </td>
                     <td className="td">
                       <div className="flex items-center gap-3">
                         {u.avatar ? (
-                          <img src={u.avatar} alt={u.nama} className="h-9 w-9 rounded-full object-cover border border-surface-line shrink-0" />
+                          <img src={u.avatar} alt={u.nama} className="h-9 w-9 shrink-0 rounded-full border border-surface-line object-cover" />
                         ) : (
                           <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-bold tracking-wider shadow-2xs', avatarColor(u.nama))}>
                             {initials(u.nama)}
                           </span>
                         )}
                         <div className="min-w-0">
-                          <p className="font-bold text-ink-900 text-sm">
+                          <p className="text-sm font-bold text-ink-900">
                             {u.nama}
                             {u.id === me.id && <span className="ml-1.5 rounded bg-primary-100 px-1.5 py-0.2 text-[10.5px] font-bold text-primary-800">Anda</span>}
                           </p>
@@ -214,31 +214,31 @@ export default function Users() {
                         </div>
                       </div>
                     </td>
-                    <td className="td">
+                    <td className="td whitespace-nowrap">
                       <span className="rounded-md border border-surface-line/80 bg-white px-2.5 py-1 text-xs font-semibold text-ink-700 shadow-2xs">
                         {u.role === 'Pemilik' ? 'Pemilik Usaha' : 'Karyawan'}
                       </span>
                     </td>
-                    <td className="td">
+                    <td className="td whitespace-nowrap">
                       <span
                         className={cx(
-                          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border',
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
                           u.status === 'Aktif'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/50'
-                            : 'bg-surface-muted text-ink-500 border-surface-line'
+                            ? 'border-emerald-200/50 bg-emerald-50 text-emerald-700'
+                            : 'border-surface-line bg-surface-muted text-ink-500'
                         )}
                       >
                         <span className={cx('h-1.5 w-1.5 rounded-full', u.status === 'Aktif' ? 'bg-emerald-500' : 'bg-ink-400')} />
                         {u.status}
                       </span>
                     </td>
-                    <td className="td text-xs text-ink-500 font-medium">{dateShort(u.createdAt)}</td>
-                    <td className="td">
-                      <div className="flex gap-1.5">
-                        <button onClick={() => setForm({ open: true, user: u })} className="grid h-8 w-8 place-items-center rounded-lg border border-surface-line text-ink-500 hover:bg-surface-muted" aria-label={`Edit ${u.nama}`}>
+                    <td className="td whitespace-nowrap text-xs font-medium tabular-nums text-ink-500">{dateShort(u.createdAt)}</td>
+                    <td className="td text-right">
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => setForm({ open: true, user: u })} className="grid h-8 w-8 place-items-center rounded-lg border border-surface-line text-ink-500 transition hover:bg-surface-muted hover:text-ink-900" aria-label={`Edit ${u.nama}`}>
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => setDel(u)} disabled={u.id === me.id} title={u.id === me.id ? 'Tidak dapat menghapus akun sendiri' : undefined} className="grid h-8 w-8 place-items-center rounded-lg border border-surface-line text-danger-500 hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label={`Hapus ${u.nama}`}>
+                        <button onClick={() => setDel(u)} disabled={u.id === me.id} title={u.id === me.id ? 'Tidak dapat menghapus akun sendiri' : undefined} className="grid h-8 w-8 place-items-center rounded-lg border border-surface-line text-danger-500 transition hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label={`Hapus ${u.nama}`}>
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -248,6 +248,44 @@ export default function Users() {
               </motion.tbody>
             )}
           </table>
+          {!loading && !error && rows.length > 0 && (
+            <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4 lg:hidden">
+              {rows.map((u) => (
+                <div key={u.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-surface-line bg-white p-3.5 shadow-2xs">
+                  <div className="flex items-start gap-3">
+                    {u.avatar ? (
+                      <img src={u.avatar} alt={u.nama} className="h-10 w-10 shrink-0 rounded-full border border-surface-line object-cover" />
+                    ) : (
+                      <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-full text-[12px] font-bold tracking-wider shadow-2xs', avatarColor(u.nama))}>{initials(u.nama)}</span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-bold text-ink-900">
+                        {u.nama}
+                        {u.id === me.id && <span className="ml-1.5 rounded bg-primary-100 px-1.5 text-[10.5px] font-bold text-primary-800">Anda</span>}
+                      </p>
+                      <p className="break-all text-xs text-ink-400">{u.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 border-t border-surface-line pt-2.5">
+                    <span className="rounded-md border border-surface-line/80 bg-white px-2.5 py-1 text-xs font-semibold text-ink-700 shadow-2xs">{u.role === 'Pemilik' ? 'Pemilik Usaha' : 'Karyawan'}</span>
+                    <span className={cx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', u.status === 'Aktif' ? 'border-emerald-200/50 bg-emerald-50 text-emerald-700' : 'border-surface-line bg-surface-muted text-ink-500')}>
+                      <span className={cx('h-1.5 w-1.5 rounded-full', u.status === 'Aktif' ? 'bg-emerald-500' : 'bg-ink-400')} />
+                      {u.status}
+                    </span>
+                    <span className="text-xs font-medium text-ink-500">Dibuat {dateShort(u.createdAt)}</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 border-t border-surface-line pt-2.5">
+                    <button className="btn-outline min-h-[40px] flex-1 sm:flex-none" onClick={() => setForm({ open: true, user: u })}>
+                      <Pencil size={15} /> Edit
+                    </button>
+                    <button className="btn-danger min-h-[40px] flex-1 disabled:opacity-40 sm:flex-none" disabled={u.id === me.id} onClick={() => setDel(u)}>
+                      <Trash2 size={15} /> Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           {loading && <TableSkeleton rows={4} cols={5} />}
           {error && <ErrorState error={error} title="Daftar pengguna gagal dimuat" onRetry={reload} />}
           {!loading && !error && rows.length === 0 && <EmptyState icon={term ? SearchX : UsersIcon} title={term ? 'Pengguna tidak ditemukan' : 'Belum ada pengguna'} message={term ? 'Coba kata kunci lain.' : 'Tambahkan akun karyawan agar dapat mencatat transaksi.'} />}

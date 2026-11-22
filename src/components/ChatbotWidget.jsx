@@ -3,6 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, MessageCircle, RefreshCw, Send, X } from 'lucide-react';
 import { PawIcon } from './Logo';
 import { chatbotService } from '../services/chatbotService';
+import { useMediaQuery } from '../hooks/hooks';
+import { pauseSmoothScroll, resumeSmoothScroll } from '../hooks/useSmoothScroll';
+import { easeOutExpo, spring } from './motion';
 import { cx } from '../utils/format';
 import { Spinner } from './States';
 
@@ -20,6 +23,18 @@ export default function ChatbotWidget() {
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(null); // pesan terakhir yang gagal dikirim
   const endRef = useRef(null);
+  const isSm = useMediaQuery('(min-width: 640px)');
+
+  useEffect(() => {
+    if (!open || isSm) return undefined;
+    pauseSmoothScroll();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      resumeSmoothScroll();
+      document.body.style.overflow = prev;
+    };
+  }, [open, isSm]);
 
   const loadHistory = async () => {
     setHistoryState((s) => ({ ...s, loading: true, error: null }));
@@ -64,7 +79,7 @@ export default function ChatbotWidget() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.94 }}
         onClick={() => setOpen((o) => !o)}
-        className="no-print fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#424242] text-white shadow-glow"
+        className="no-print fixed bottom-20 right-4 z-40 grid sm:bottom-20 sm:right-6 h-14 w-14 place-items-center rounded-full bg-[#424242] text-white shadow-glow"
         aria-label={open ? 'Tutup asisten' : 'Buka asisten AI'}
       >
         {open ? <X size={22} /> : <MessageCircle size={24} />}
@@ -73,23 +88,26 @@ export default function ChatbotWidget() {
       <AnimatePresence>
         {open && (
           <motion.section
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.14 } }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            className="no-print fixed inset-x-3 bottom-24 z-40 flex h-[min(540px,70vh)] flex-col overflow-hidden rounded-2xl border border-surface-line bg-white shadow-pop sm:inset-x-auto sm:right-5 sm:w-[380px]"
+            exit={{ opacity: 0, y: 14, scale: 0.97, transition: { duration: 0.16, ease: easeOutExpo } }}
+            transition={spring}
+            className="no-print fixed inset-x-3 bottom-3 top-16 z-50 flex flex-col overflow-hidden rounded-2xl border border-surface-line bg-white shadow-pop sm:inset-auto sm:bottom-36 sm:right-6 sm:h-[520px] sm:max-h-[calc(100dvh-10rem)] sm:w-96"
           >
             <header className="flex items-center gap-3 bg-[#424242] px-4 py-3.5 text-white">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/25">
                 <PawIcon size={28} className="mt-0" />
               </span>
-              <div className="leading-tight">
+              <div className="min-w-0 flex-1 leading-tight">
                 <p className="text-sm font-bold">Asisten Pawlet</p>
                 <p className="text-[11.5px] text-white/85">Tanya rekap penjualan toko Anda</p>
               </div>
+              <button type="button" onClick={() => setOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/90 hover:bg-white/15 sm:hidden" aria-label="Tutup asisten">
+                <X size={18} />
+              </button>
             </header>
 
-            <div className="flex-1 space-y-3 overflow-y-auto bg-surface-muted/60 p-4">
+            <div data-lenis-prevent className="flex-1 space-y-3 overflow-y-auto bg-surface-muted/60 p-4">
               {historyState.loading && (
                 <div className="flex items-center justify-center gap-2 py-6 text-sm text-ink-500">
                   <Spinner size={16} /> Memuat riwayat…

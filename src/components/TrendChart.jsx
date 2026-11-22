@@ -132,7 +132,7 @@ export default function TrendChart({ data, height = 320 }) {
   );
 
   return (
-    <div style={{ height }} role="img" aria-label="Grafik tren penjualan dan keuntungan harian">
+    <div className="relative h-56 w-full min-w-0 sm:h-64 lg:h-80" role="img" aria-label="Grafik tren penjualan dan keuntungan harian">
       <Line data={chartData} options={options} />
     </div>
   );

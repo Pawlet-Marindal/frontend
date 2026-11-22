@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { LogOut, Settings } from 'lucide-react';
 import Logo from '../components/Logo';
 import { ConfirmDialog } from '../components/Modal';
+import { spring } from '../components/motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { cx } from '../utils/format';
@@ -18,7 +19,7 @@ function NavItem({ item, collapsed, onNavigate }) {
             <motion.span
               layoutId="sidebar-active-pill"
               className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#FFA022] to-primary-400 shadow-[0px_5px_10px_-1px_rgba(0,_0,_0,_0.1)]"
-              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              transition={spring}
             />
           )}
           <span
@@ -61,7 +62,7 @@ export default function SidebarContent({ collapsed = false, onNavigate }) {
         <Logo size={30} textSize={18} textClassName="-mt-1" collapsed={collapsed} />
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Navigasi utama">
+      <nav data-lenis-prevent className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Navigasi utama">
         {items.map((item) => (
           <NavItem key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
         ))}

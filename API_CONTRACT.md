@@ -306,6 +306,74 @@ Aplikasi menggunakan Role-Based Access Control (RBAC):
   }
   ```
 
+### 6.3 Hapus / Retur Seluruh Transaksi
+- **Method / URL:** `DELETE /api/v1/transactions/:id`
+- **Header:** `Authorization: Bearer <token>`
+- **Role yang diizinkan:** `Pemilik` saja (`Karyawan` → `403`).
+- **Path Params:** `id` (string, ID transaksi, mis. `TRX-1095`).
+- **Request Body (opsional):**
+  ```json
+  { "reason": "Pembeli retur barang / salah input" }
+  ```
+  `reason`: string, opsional, maksimal 200 karakter.
+- **Response `200 OK`:**
+  ```json
+  {
+    "success": true,
+    "data": { "transactionId": "TRX-1095", "voided": true },
+    "message": "Transaksi berhasil dihapus."
+  }
+  ```
+- **Error:**
+  | Status | Kondisi | Contoh `message` |
+  |---|---|---|
+  | `400` | Format ID tidak valid / body rusak | `"Permintaan tidak valid."` |
+  | `401` | Token hilang / kedaluwarsa | `"Sesi Anda berakhir. Silakan masuk kembali."` |
+  | `403` | Role bukan Pemilik | `"Hanya Pemilik Usaha yang dapat mengakses fitur ini."` |
+  | `404` | Transaksi tidak ditemukan | `"Transaksi tidak ditemukan."` |
+  | `422` | `reason` melebihi batas | `"Data belum valid."` + `errors: { "reason": "..." }` |
+
+### 6.4 Hapus / Retur Item Tertentu dalam Transaksi
+- **Method / URL:** `DELETE /api/v1/transactions/:id/items/:itemId`
+- **Header:** `Authorization: Bearer <token>`
+- **Role yang diizinkan:** `Pemilik` saja.
+- **Path Params:** `id` (ID transaksi), `itemId` (ID item; pada Front-End = `productId` item di transaksi).
+- **Request Body (opsional):**
+  ```json
+  { "quantity": 1, "reason": "Pembeli retur barang / salah input" }
+  ```
+  - `quantity`: integer 1..qty item. Jika dikosongkan, seluruh baris item dihapus.
+  - `reason`: string, opsional, maksimal 200 karakter.
+- **Response `200 OK`:**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "transactionId": "TRX-1095",
+      "itemId": "p_12",
+      "returnedQty": 1,
+      "voided": false,
+      "transaction": {
+        "id": "TRX-1095",
+        "totalModal": 300000,
+        "totalPenjualan": 380000,
+        "keuntungan": 80000,
+        "items": [ ... ]
+      }
+    },
+    "message": "Item berhasil diretur."
+  }
+  ```
+  Jika item terakhir dihapus: `voided: true`, `transaction: null`, `message: "Item terakhir diretur, transaksi dihapus."`.
+- **Error:** `400` (ID tidak valid), `401`, `403`, `404` (transaksi/item tidak ada), `422` (`quantity` bukan integer atau melebihi qty item, contoh: `errors: { "quantity": "Jumlah retur harus 1 sampai 3." }`).
+
+### 6.5 Aturan Bisnis Back-End (Retur / Hapus)
+1. **Hitung ulang total** transaksi (`totalPenjualan` / `total_penjualan`, `totalModal` / `total_modal`, `keuntungan` / `keuntungan_bersih`) memakai snapshot `harga_modal` & `harga_jual` yang tersimpan pada item transaksi — **bukan** harga produk terbaru.
+2. **Void otomatis:** jika item terakhir dihapus, transaksi induk dihapus/di-void.
+3. **Kembalikan stok** produk sebesar qty yang diretur (jika pelacakan stok aktif). Lakukan seluruh langkah dalam satu **transaksi database** (atomic).
+4. Agregasi **Dashboard** (`/dashboard/summary`, `/dashboard/trend`) dan **Laporan** (`/dashboard/report`) harus langsung mencerminkan perubahan (jangan cache hasil lama).
+5. Simpan jejak audit (siapa, kapan, `reason`) bila memungkinkan.
+
 ---
 
 ## 7. Endpoint Dashboard & Laporan (`/api/v1/dashboard`)

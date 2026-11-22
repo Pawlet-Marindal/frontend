@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Boxes, Filter, MoreVertical, Package, PackagePlus, Pencil, Search, SearchX, ShoppingCart, Trash2, TrendingDown, TrendingUp, Users2, X } from 'lucide-react';
+import { Boxes, Check, Filter, MoreVertical, Package, PackagePlus, Pencil, Search, SearchX, ShoppingCart, Trash2, TrendingDown, TrendingUp, Users2, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import Pagination from '../components/Pagination';
 import ProductThumb from '../components/ProductThumb';
@@ -10,7 +10,7 @@ import { AnimatedNumber } from '../components/Counter';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { Field, MoneyInput } from '../components/Field';
 import { EmptyState, ErrorState, Skeleton, Spinner, TableSkeleton } from '../components/States';
-import { fadeUp, rowVariant, stagger } from '../components/motion';
+import { easeOutExpo, fadeUp, rowVariant, stagger } from '../components/motion';
 import { usePrefs } from '../context/PrefsContext';
 import { useToast } from '../context/ToastContext';
 import { useClickOutside, useDebounce, useFetch } from '../hooks/hooks';
@@ -226,14 +226,28 @@ export default function Products() {
   const [search, setSearch] = useState(params.get('q') || '');
   const [category, setCategory] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [draftCategory, setDraftCategory] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState([]);
   const [form, setForm] = useState({ open: false, product: null });
   const [del, setDel] = useState(null); // { ids, label }
   const [deleting, setDeleting] = useState(false);
   const term = useDebounce(search, 350);
-  const filterRef = useRef(null);
-  useClickOutside(filterRef, () => setFilterOpen(false), filterOpen);
+  const selectAllRef = useRef(null);
+
+  const openFilterModal = () => {
+    setDraftCategory(category);
+    setFilterOpen(true);
+  };
+  const applyFilter = () => {
+    setCategory(draftCategory);
+    setFilterOpen(false);
+  };
+  const resetFilter = () => {
+    setDraftCategory('');
+    setCategory('');
+    setFilterOpen(false);
+  };
 
   useEffect(() => {
     setSearch(params.get('q') || '');
@@ -249,7 +263,12 @@ export default function Products() {
 
   const rows = list.data?.data || [];
   const allChecked = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+  const someChecked = rows.some((r) => selected.includes(r.id));
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someChecked && !allChecked;
+  }, [someChecked, allChecked]);
 
   const refresh = () => {
     list.reload({ silent: true });
@@ -291,8 +310,8 @@ export default function Products() {
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="card mt-5 overflow-hidden">
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <h2 className="text-[17px] font-bold text-ink-900">Semua Produk</h2>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <div className="relative min-w-[130px] flex-1 sm:w-60 sm:flex-none">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+            <div className="relative w-full min-w-0 sm:w-60 sm:flex-none">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
               <input
                 value={search}
@@ -311,24 +330,21 @@ export default function Products() {
                 </button>
               )}
             </div>
-            <div ref={filterRef} className="relative">
-              <button onClick={() => setFilterOpen((o) => !o)} className={cx('btn-outline px-3 py-2', category && 'border-primary-400 text-primary-600')} aria-label="Filter kategori">
-                <Filter size={16} /> {category && <span className="text-xs">{category}</span>}
-              </button>
-              <AnimatePresence>
-                {filterOpen && (
-                  <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute right-0 top-full z-20 mt-2 w-56 rounded-2xl border border-surface-line bg-white p-2 shadow-pop">
-                    <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-400">Kategori</p>
-                    {['', ...(cats.data || [])].map((c) => (
-                      <button key={c || 'all'} onClick={() => { setCategory(c); setFilterOpen(false); }} className={cx('w-full rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-surface-muted', category === c ? 'bg-primary-50 text-primary-700' : 'text-ink-700')}>
-                        {c || 'Semua kategori'}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-            <button className="btn-primary" onClick={() => setForm({ open: true, product: null })}>
+            <button
+              type="button"
+              onClick={openFilterModal}
+              className={cx('btn-outline min-h-[40px] px-3 py-2', category && 'border-primary-400 bg-primary-50/50 text-primary-700')}
+              aria-label="Filter kategori"
+            >
+              <Filter size={16} />
+              <span>Filter</span>
+              {category && (
+                <span className="max-w-[110px] truncate rounded-md bg-primary-100 px-1.5 py-0.5 text-[11px] font-bold text-primary-800">
+                  {category}
+                </span>
+              )}
+            </button>
+            <button className="btn-primary min-h-[40px]" onClick={() => setForm({ open: true, product: null })}>
               <PackagePlus size={16} /> Tambah Produk
             </button>
           </div>
@@ -336,8 +352,13 @@ export default function Products() {
 
         <AnimatePresence>
           {selected.length > 0 && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="flex items-center justify-between bg-primary-50 px-5 py-2.5 text-[13px]">
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: easeOutExpo }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-primary-50 px-5 py-2.5 text-[13px]">
                 <span className="font-bold text-primary-800">{selected.length} produk dipilih</span>
                 <div className="flex gap-2">
                   <button className="btn-ghost px-3 py-1.5 text-[13px]" onClick={() => setSelected([])}>Batal pilih</button>
@@ -351,55 +372,67 @@ export default function Products() {
         </AnimatePresence>
 
         <div className="overflow-x-auto border-t border-surface-line">
-          <table className="w-full min-w-[860px]">
+          <table className="hidden w-full min-w-[840px] lg:table">
             <thead>
               <tr className="bg-surface-muted/50">
                 <th className="th w-12">
-                  <input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? [] : rows.map((r) => r.id))} className="h-4 w-4 accent-primary-500" aria-label="Pilih semua" />
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    checked={allChecked}
+                    onChange={() => setSelected(allChecked ? [] : rows.map((r) => r.id))}
+                    className="h-4 w-4 cursor-pointer rounded border-surface-line accent-primary-500"
+                    aria-label="Pilih semua"
+                  />
                 </th>
-                {['Produk', 'ID & Waktu', 'Harga Modal', 'Harga Jual', 'Stok', 'Aksi'].map((h) => (
-                  <th key={h} className="th">{h}</th>
-                ))}
+                <th className="th text-left">Produk</th>
+                <th className="th !pl-1.5 text-left">ID &amp; Waktu</th>
+                <th className="th !pr-5 text-right">Harga Modal</th>
+                <th className="th !pr-5 text-right">Harga Jual</th>
+                <th className="th !pr-5 text-right">Stok</th>
+                <th className="th !pr-5 text-right">Aksi</th>
               </tr>
             </thead>
             {!list.loading && !list.error && rows.length > 0 && (
-              <motion.tbody key={`${term}-${category}-${page}`} variants={stagger(0.025, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
+              <motion.tbody key={`${term}-${category}-${page}`} variants={stagger(0.03, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
                 {rows.map((p) => {
                   const checked = selected.includes(p.id);
                   return (
                     <motion.tr key={p.id} variants={rowVariant} className={cx('transition-colors', checked ? 'bg-primary-50/50' : 'hover:bg-surface-muted/50')}>
-                      <td className="td relative">
+                      <td className="td relative w-12">
                         {checked && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary-500" />}
-                        <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="h-4 w-4 accent-primary-500" aria-label={`Pilih ${p.nama}`} />
+                        <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="h-4 w-4 cursor-pointer rounded border-surface-line accent-primary-500" aria-label={`Pilih ${p.nama}`} />
                       </td>
                       <td className="td">
                         <div className="flex items-center gap-3">
-                          <ProductThumb product={p} className="h-11 w-11" />
+                          <ProductThumb product={p} className="h-11 w-11 shrink-0" />
                           <div className="min-w-0">
-                            <p className="max-w-[230px] truncate text-[13.5px] font-bold text-ink-900">{p.nama}</p>
+                            <p className="max-w-[240px] truncate text-[13.5px] font-bold text-ink-900">{p.nama}</p>
                             <p className="text-[11.5px] text-ink-400">{p.kategori}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="td">
-                        <p className="font-medium text-ink-700">{p.kode}</p>
-                        <p className="text-[11.5px] text-ink-400">{dateShort(p.createdAt)}</p>
+                      <td className="td !pl-1.5 whitespace-nowrap">
+                        <p className="font-medium tabular-nums text-ink-700">{p.kode}</p>
+                        <p className="text-[11.5px] tabular-nums text-ink-400">{dateShort(p.createdAt)}</p>
                       </td>
-                      <td className="td">{rupiah(p.hargaModal)}</td>
-                      <td className="td font-bold text-ink-900">{rupiah(p.hargaJual)}</td>
-                      <td className="td">
+                      <td className="td !pr-5 whitespace-nowrap text-right tabular-nums text-ink-700">{rupiah(p.hargaModal)}</td>
+                      <td className="td !pr-5 whitespace-nowrap text-right font-bold tabular-nums text-ink-900">{rupiah(p.hargaJual)}</td>
+                      <td className="td !pr-5 whitespace-nowrap text-right tabular-nums">
                         {p.stok <= 0 ? (
-                          <span className="badge bg-danger-50 text-danger-600 border border-danger-200/50">Habis</span>
+                          <span className="badge border border-danger-200/50 bg-danger-50 text-danger-600">Habis</span>
                         ) : p.stok <= 5 ? (
-                          <span className="badge bg-amber-50 text-amber-800 border border-amber-300/60 font-semibold">
+                          <span className="badge border border-amber-300/60 bg-amber-50 font-semibold text-amber-800">
                             {numberId(p.stok)} (Menipis)
                           </span>
                         ) : (
                           <span className="font-semibold text-ink-900">{numberId(p.stok)}</span>
                         )}
                       </td>
-                      <td className="td">
-                        <RowMenu onEdit={() => setForm({ open: true, product: p })} onDelete={() => setDel({ ids: [p.id], label: p.nama })} />
+                      <td className="td !pr-5 text-right">
+                        <div className="inline-flex justify-end">
+                          <RowMenu onEdit={() => setForm({ open: true, product: p })} onDelete={() => setDel({ ids: [p.id], label: p.nama })} />
+                        </div>
                       </td>
                     </motion.tr>
                   );
@@ -407,6 +440,57 @@ export default function Products() {
               </motion.tbody>
             )}
           </table>
+          {!list.loading && !list.error && rows.length > 0 && (
+            <div className="flex flex-col gap-3 p-3 sm:p-4 lg:hidden">
+              {rows.map((p) => {
+                const checked = selected.includes(p.id);
+                const margin = p.hargaJual - p.hargaModal;
+                return (
+                  <div key={p.id} className={cx('flex min-w-0 flex-col gap-3 rounded-2xl border bg-white p-3.5 shadow-2xs', checked ? 'border-primary-300 bg-primary-50/40' : 'border-surface-line')}>
+                    <div className="flex items-start justify-between gap-3">
+                      <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="mt-1 h-4 w-4 shrink-0 accent-primary-500" aria-label={`Pilih ${p.nama}`} />
+                      <ProductThumb product={p} className="h-11 w-11 shrink-0" />
+                      <div className="min-w-0 flex-1 break-words">
+                        <p className="text-[13.5px] font-bold leading-snug text-ink-900">{p.nama}</p>
+                        <p className="text-[11.5px] text-ink-400">{p.kategori} · {p.kode}</p>
+                      </div>
+                      <div className="shrink-0">
+                        {p.stok <= 0 ? (
+                          <span className="badge bg-danger-50 text-danger-600 border border-danger-200/50">Habis</span>
+                        ) : p.stok <= 5 ? (
+                          <span className="badge bg-amber-50 text-amber-800 border border-amber-300/60 font-semibold">{numberId(p.stok)} (Menipis)</span>
+                        ) : (
+                          <span className="badge border border-surface-line bg-surface-muted font-semibold text-ink-900">{numberId(p.stok)} stok</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-line pt-2.5 text-[12px]">
+                      <div className="min-w-0">
+                        <p className="text-ink-400">Harga Modal</p>
+                        <p className="font-semibold tabular-nums text-ink-700">{rupiah(p.hargaModal)}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-ink-400">Harga Jual</p>
+                        <p className="font-bold tabular-nums text-ink-900">{rupiah(p.hargaJual)}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-ink-400">Margin / Laba</p>
+                        <p className={cx('font-bold tabular-nums', margin >= 0 ? 'text-success-500' : 'text-danger-500')}>{rupiah(margin)}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-2 border-t border-surface-line pt-2.5">
+                      <button className="btn-outline min-h-[40px] flex-1 sm:flex-none" onClick={() => setForm({ open: true, product: p })}>
+                        <Pencil size={15} /> Edit
+                      </button>
+                      <button className="btn-danger min-h-[40px] flex-1 sm:flex-none" onClick={() => setDel({ ids: [p.id], label: p.nama })}>
+                        <Trash2 size={15} /> Hapus
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {list.loading && <TableSkeleton rows={8} cols={6} />}
           {list.error && <ErrorState error={list.error} title="Daftar produk gagal dimuat" onRetry={list.reload} />}
           {!list.loading && !list.error && rows.length === 0 && (
@@ -420,6 +504,47 @@ export default function Products() {
         </div>
         {!list.error && <Pagination meta={list.data?.meta} onPage={setPage} noun="data" />}
       </motion.div>
+
+      <Modal
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        size="sm"
+        title="Filter Produk"
+        subtitle="Pilih kategori produk yang ingin ditampilkan."
+        footer={
+          <>
+            <button type="button" className="btn-outline min-h-[42px] w-full sm:w-auto" onClick={resetFilter}>
+              Reset
+            </button>
+            <button type="button" className="btn-primary min-h-[42px] w-full sm:w-auto" onClick={applyFilter}>
+              Terapkan Filter
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-1.5">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-400">Kategori</p>
+          {['', ...(cats.data || [])].map((c) => {
+            const active = draftCategory === c;
+            return (
+              <button
+                key={c || 'all'}
+                type="button"
+                onClick={() => setDraftCategory(c)}
+                className={cx(
+                  'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
+                  active
+                    ? 'border-primary-300 bg-primary-50/70 text-primary-800'
+                    : 'border-surface-line bg-white text-ink-700 hover:bg-surface-muted'
+                )}
+              >
+                <span className="truncate">{c || 'Semua kategori'}</span>
+                {active && <Check size={16} className="shrink-0 text-primary-600" />}
+              </button>
+            );
+          })}
+        </div>
+      </Modal>
 
       <ProductForm open={form.open} product={form.product} categories={cats.data || []} onClose={() => setForm({ open: false, product: null })} onSaved={() => { setForm({ open: false, product: null }); refresh(); }} />
       <ConfirmDialog

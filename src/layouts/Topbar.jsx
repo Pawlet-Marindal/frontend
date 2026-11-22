@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CheckCheck, ChevronDown, CircleCheck, Info, LogOut, Menu, Package, Receipt, Search, Settings, X } from 'lucide-react';
+import { Bell, CheckCheck, ChevronDown, CircleCheck, Info, LogOut, Menu, Package, ReceiptText, Search, Settings, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useClickOutside, useDebounce } from '../hooks/hooks';
@@ -10,6 +10,7 @@ import { transactionService } from '../services/transactionService';
 import { avatarColor, cx, initials, rupiah } from '../utils/format';
 import { roleLabel } from './nav';
 import { ErrorState, Spinner } from '../components/States';
+import { popVariants } from '../components/motion';
 
 const timeAgo = (iso) => {
   const diff = Math.max(0, Date.now() - new Date(iso).getTime());
@@ -20,12 +21,6 @@ const timeAgo = (iso) => {
   if (h < 24) return `${h} jam lalu`;
   const d = Math.floor(h / 24);
   return `${d} hari lalu`;
-};
-
-const popVariants = {
-  hidden: { opacity: 0, y: -8, scale: 0.97 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 30 } },
-  exit: { opacity: 0, y: -6, scale: 0.98, transition: { duration: 0.12 } },
 };
 
 /* ---------- Pencarian global ---------- */
@@ -113,7 +108,7 @@ function GlobalSearch() {
                 <p className="px-2 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-ink-400">Transaksi</p>
                 {state.trx.map((t) => (
                   <button key={t.id} onClick={() => go(`/riwayat-transaksi?q=${encodeURIComponent(t.id)}`)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-muted">
-                    <Receipt size={16} className="text-primary-500" />
+                    <ReceiptText size={16} className="text-primary-500" />
                     <span className="flex-1 text-sm font-bold text-primary-600">#{t.id}</span>
                     <span className="text-xs text-ink-500">{rupiah(t.totalPenjualan)}</span>
                   </button>
@@ -171,7 +166,7 @@ function NotificationMenu() {
                 <CheckCheck size={14} /> Tandai dibaca
               </button>
             </div>
-            <div className="max-h-[380px] overflow-y-auto">
+            <div data-lenis-prevent className="max-h-[380px] overflow-y-auto">
               {error && <ErrorState compact error={error} title="Notifikasi gagal dimuat" onRetry={reload} />}
               {loading && !items.length && (
                 <div className="flex items-center justify-center gap-2 py-8 text-sm text-ink-500">

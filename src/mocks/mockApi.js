@@ -306,6 +306,55 @@ route('post', '/transactions', ({ body, user }) => {
   return created(trx);
 });
 
+const recalcTrx = (t) => {
+  t.totalPenjualan = t.items.reduce((s, i) => s + i.hargaJual * i.qty, 0);
+  t.totalModal = t.items.reduce((s, i) => s + i.hargaModal * i.qty, 0);
+  t.keuntungan = t.totalPenjualan - t.totalModal;
+};
+const restoreStock = (d, item, qty) => {
+  const p = d.products.find((x) => x.id === item.productId);
+  if (p) p.stok += qty;
+};
+const reasonOf = (body) => String(body?.reason ?? '').trim().slice(0, 200);
+
+route('delete', '/transactions/:id/items/:itemId', ({ params, body, user }) => {
+  requireOwner(user);
+  const d = db.get();
+  const t = d.transactions.find((x) => x.id === params.id);
+  if (!t) throw new HttpError(404, 'Transaksi tidak ditemukan.');
+  const item = t.items.find((i) => i.productId === params.itemId);
+  if (!item) throw new HttpError(404, 'Item pada transaksi tidak ditemukan.');
+  const hasQty = body?.quantity !== undefined && body?.quantity !== null && body?.quantity !== '';
+  const qty = hasQty ? Number(body.quantity) : item.qty;
+  if (!Number.isInteger(qty) || qty <= 0 || qty > item.qty) {
+    throw new HttpError(422, `Jumlah retur harus bilangan bulat 1 sampai ${item.qty}.`, { quantity: `Jumlah retur harus 1 sampai ${item.qty}.` });
+  }
+  restoreStock(d, item, qty);
+  const amount = item.hargaJual * qty;
+  if (qty === item.qty) t.items = t.items.filter((i) => i.productId !== item.productId);
+  else item.qty -= qty;
+  const voided = t.items.length === 0;
+  if (voided) d.transactions = d.transactions.filter((x) => x.id !== t.id);
+  else recalcTrx(t);
+  const why = reasonOf(body);
+  addNotif('info', voided ? `Transaksi #${t.id} dihapus` : `Retur item pada #${t.id}`, `${user.nama} meretur ${qty}× ${item.name} (Rp ${amount.toLocaleString('id-ID')}).${why ? ` Alasan: ${why}` : ''}`);
+  db.save();
+  const message = voided ? 'Item terakhir diretur, transaksi dihapus.' : 'Item berhasil diretur.';
+  return { status: 200, body: { success: true, data: { transactionId: t.id, itemId: item.productId, returnedQty: qty, voided, transaction: voided ? null : t }, message } };
+});
+route('delete', '/transactions/:id', ({ params, body, user }) => {
+  requireOwner(user);
+  const d = db.get();
+  const t = d.transactions.find((x) => x.id === params.id);
+  if (!t) throw new HttpError(404, 'Transaksi tidak ditemukan.');
+  t.items.forEach((i) => restoreStock(d, i, i.qty));
+  d.transactions = d.transactions.filter((x) => x.id !== t.id);
+  const why = reasonOf(body);
+  addNotif('info', `Transaksi #${t.id} dihapus`, `${user.nama} menghapus transaksi senilai Rp ${t.totalPenjualan.toLocaleString('id-ID')}.${why ? ` Alasan: ${why}` : ''}`);
+  db.save();
+  return { status: 200, body: { success: true, data: { transactionId: t.id, voided: true }, message: 'Transaksi berhasil dihapus.' } };
+});
+
 /* DASHBOARD */
 route('get', '/dashboard/summary', ({ query, user }) => {
   requireOwner(user);
