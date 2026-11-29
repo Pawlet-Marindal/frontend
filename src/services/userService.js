@@ -1,8 +1,11 @@
 import http, { unwrap } from './http';
 
+const cleanParams = (params = {}) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
+
 export const userService = {
   async list(params = {}) {
-    return unwrap(await http.get('/users', { params })).data;
+    return unwrap(await http.get('/users', { params: cleanParams(params) })).data;
   },
   async create(payload) {
     return unwrap(await http.post('/users', payload)).data;
@@ -26,7 +29,17 @@ export const settingsService = {
     return unwrap(await http.get('/settings/store')).data;
   },
   async updateStore(payload) {
-    return unwrap(await http.put('/settings/store', payload)).data;
+    const footer = payload.catatanStruk ?? payload.footerStruk ?? '';
+    const body = {
+      nama: String(payload.nama ?? '').trim(),
+      alamat: payload.alamat ?? '',
+      telepon: payload.telepon ?? '',
+      whatsapp: payload.whatsapp ?? '',
+      jamOperasional: payload.jamOperasional ?? '',
+      footerStruk: footer,
+      catatanStruk: footer,
+    };
+    return unwrap(await http.put('/settings/store', body)).data;
   },
 };
 

@@ -36,6 +36,7 @@ function StoreTab({ canEdit }) {
     e.preventDefault();
     const errs = {};
     if (!form.nama.trim()) errs.nama = 'Nama toko wajib diisi.';
+    else if (form.nama.trim().length < 2) errs.nama = 'Nama toko minimal 2 karakter.';
     const phone = /^[0-9+\-\s()]{6,20}$/;
     if (form.telepon && !phone.test(form.telepon)) errs.telepon = 'Nomor telepon tidak valid.';
     if (form.whatsapp && !phone.test(form.whatsapp)) errs.whatsapp = 'Nomor WhatsApp tidak valid.';
@@ -43,7 +44,11 @@ function StoreTab({ canEdit }) {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      await settingsService.updateStore(form);
+      await settingsService.updateStore({
+        ...form,
+        footerStruk: form.catatanStruk ?? form.footerStruk ?? '',
+        catatanStruk: form.catatanStruk ?? form.footerStruk ?? '',
+      });
       toast.success('Profil toko disimpan');
       reload({ silent: true });
     } catch (err) {
@@ -130,7 +135,8 @@ function AccountTab() {
       toast.success('Profil akun diperbarui');
     } catch (err) {
       if (err.errors) setPErr(err.errors);
-      toast.error('Profil gagal diperbarui', err.message);
+      const msg = err.status === 404 ? 'Fitur ubah profil akun belum tersedia di server.' : err.message;
+      toast.error('Profil gagal diperbarui', msg);
     } finally {
       setPBusy(false);
     }
@@ -140,7 +146,7 @@ function AccountTab() {
     e.preventDefault();
     const errs = {};
     if (!pw.passwordLama) errs.passwordLama = 'Password lama wajib diisi.';
-    if (pw.passwordBaru.length < 8) errs.passwordBaru = 'Password baru minimal 8 karakter.';
+    if (pw.passwordBaru.length < 6) errs.passwordBaru = 'Password baru minimal 6 karakter.';
     if (pw.konfirmasi !== pw.passwordBaru) errs.konfirmasi = 'Konfirmasi password tidak sama.';
     setWErr(errs);
     if (Object.keys(errs).length) return;
@@ -265,7 +271,7 @@ function AccountTab() {
         <Field label="Password Lama" htmlFor="pw-lama" error={wErr.passwordLama}>
           <input id="pw-lama" type="password" autoComplete="current-password" className={cx('input', wErr.passwordLama && 'input-error')} value={pw.passwordLama} onChange={(e) => { setPw({ ...pw, passwordLama: e.target.value }); setWErr({}); }} />
         </Field>
-        <Field label="Password Baru" htmlFor="pw-baru" error={wErr.passwordBaru} hint="Minimal 8 karakter.">
+        <Field label="Password Baru" htmlFor="pw-baru" error={wErr.passwordBaru} hint="Minimal 6 karakter.">
           <input id="pw-baru" type="password" autoComplete="new-password" className={cx('input', wErr.passwordBaru && 'input-error')} value={pw.passwordBaru} onChange={(e) => { setPw({ ...pw, passwordBaru: e.target.value }); setWErr({}); }} />
         </Field>
         <Field label="Konfirmasi Password Baru" htmlFor="pw-konf" error={wErr.konfirmasi}>

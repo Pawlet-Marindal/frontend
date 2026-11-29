@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '../services/authService';
-import { SESSION_EXPIRED_EVENT, getToken } from '../services/http';
+import { SESSION_EXPIRED_EVENT, clearToken, getToken } from '../services/http';
 
 const AuthContext = createContext(null);
 
@@ -17,7 +17,11 @@ export function AuthProvider({ children }) {
     authService
       .me()
       .then((u) => alive && setUser(u))
-      .catch(() => {})
+      .catch((err) => {
+        if (err?.status === 401 || err?.status === 403) {
+          clearToken();
+        }
+      })
       .finally(() => alive && setBooting(false));
     return () => {
       alive = false;

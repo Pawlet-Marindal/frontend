@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, MessageCircle, RefreshCw, Send, X } from 'lucide-react';
 import { PawIcon } from './Logo';
+import { useAuth } from '../context/AuthContext';
 import { chatbotService } from '../services/chatbotService';
 import { useMediaQuery } from '../hooks/hooks';
 import { pauseSmoothScroll, resumeSmoothScroll } from '../hooks/useSmoothScroll';
@@ -12,10 +13,11 @@ import { Spinner } from './States';
 const SUGGESTIONS = ['Berapa keuntungan bulan ini?', 'Produk apa yang paling laris?', 'Berapa total modal bulan ini?'];
 
 /**
- * Chatbot Gen AI (UI). Hanya berbicara ke Back-End REST `/api/v1/chatbot`.
- * Riwayat chat dimuat dari Back-End (`GET /chatbot/history`).
+ * Chatbot Gen AI (UI). Hanya berbicara ke Back-End REST `/api/v1/ai/chat`.
+ * Riwayat chat dimuat dari Back-End (`GET /api/v1/ai/chat/history`).
  */
 export default function ChatbotWidget() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [historyState, setHistoryState] = useState({ loading: false, error: null, loaded: false });
@@ -126,7 +128,7 @@ export default function ChatbotWidget() {
                   <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-primary-500">
                     <Bot size={24} />
                   </span>
-                  <p className="text-sm font-bold text-ink-900">Halo, Bu Dini 👋</p>
+                  <p className="text-sm font-bold text-ink-900">Halo{user?.nama ? `, ${user.nama}` : ''} 👋</p>
                   <p className="mx-auto mt-1 max-w-[240px] text-[13px] text-ink-500">Coba salah satu pertanyaan di bawah atau ketik sendiri.</p>
                   <div className="mt-3 flex flex-col gap-2">
                     {SUGGESTIONS.map((s) => (
