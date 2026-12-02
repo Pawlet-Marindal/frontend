@@ -1,0 +1,218 @@
+@import '@fontsource-variable/nunito-sans';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Nunito Sans Variable', 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-white text-ink-900 antialiased;
+    font-family: inherit;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: #ffd697;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #d9dce4;
+    border-radius: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-surface-line/80 bg-white shadow-[0_1px_3px_0_rgba(16,24,40,0.05),0_1px_2px_-1px_rgba(16,24,40,0.03)] transition-all;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn bg-[#FFA022] text-white shadow-none hover:bg-primary-600 active:bg-primary-700;
+  }
+  .btn-accent {
+    @apply btn bg-brand-orange text-white shadow-none hover:brightness-95;
+  }
+  .btn-outline {
+    @apply btn border border-surface-line bg-white text-ink-700 hover:bg-surface-muted hover:text-ink-900 shadow-none;
+  }
+  .btn-outline-primary {
+    @apply btn border border-primary-400 bg-white text-primary-600 hover:bg-primary-50 active:bg-primary-100/50 shadow-none;
+  }
+  .btn-ghost {
+    @apply btn text-ink-500 hover:bg-surface-muted hover:text-ink-900 shadow-none;
+  }
+  .btn-danger {
+    @apply btn bg-danger-500 text-white shadow-none hover:bg-danger-600;
+  }
+  .input {
+    @apply w-full rounded-xl border border-surface-line bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-primary-400 focus:ring-4 focus:ring-primary-100 disabled:bg-surface-muted disabled:text-ink-400;
+  }
+  .input-error {
+    @apply border-danger-500 focus:border-danger-500 focus:ring-danger-50;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-semibold text-ink-700;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
+  }
+  .th {
+    @apply whitespace-nowrap border-b border-surface-line px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-500 2xl:px-4;
+  }
+  .td {
+    @apply px-3 py-3 align-middle text-[12.5px] text-ink-700 2xl:px-4 2xl:py-3.5 2xl:text-[13px];
+  }
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-surface-muted;
+  }
+}
+
+/* Cetak: tampilkan hanya area dengan .print-area */
+@media print {
+  @page {
+    size: 80mm 297mm;
+    margin: 0;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: static !important;
+    left: auto;
+    top: auto;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    break-inside: avoid;
+    break-after: avoid;
+    page-break-inside: avoid;
+    page-break-after: avoid;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+
+  .receipt-print {
+    display: block;
+    width: 80mm;
+    max-width: 80mm;
+    margin: 0 auto;
+    color: #111827;
+    background: #fff;
+    font-family: 'Courier New', monospace;
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+  .receipt-header {
+    text-align: center;
+  }
+  .receipt-logo {
+    width: 45mm;
+    height: 12mm;
+    margin: 0 auto 2mm;
+    object-fit: contain;
+  }
+  .receipt-header h1 {
+    margin: 0;
+    font-family: 'Nunito Sans Variable', sans-serif;
+    font-size: 16px;
+  }
+  .receipt-header p {
+    margin: 1mm 0 0;
+  }
+  .receipt-divider {
+    margin: 3mm 0;
+    border-top: 1px dashed #111827;
+  }
+  .receipt-meta {
+    display: grid;
+    gap: 1mm;
+  }
+  .receipt-meta div,
+  .receipt-totals div,
+  .receipt-item div {
+    display: flex;
+    justify-content: space-between;
+    gap: 3mm;
+  }
+  .receipt-meta b,
+  .receipt-totals b,
+  .receipt-item b {
+    text-align: right;
+  }
+  .receipt-items {
+    display: grid;
+    gap: 2.5mm;
+  }
+  .receipt-item-name {
+    margin: 0 0 1mm;
+    font-weight: bold;
+  }
+  .receipt-totals {
+    display: grid;
+    gap: 1.5mm;
+  }
+  .receipt-grand-total {
+    margin-top: 1mm;
+    padding-top: 2mm;
+    border-top: 1px solid #111827;
+    font-family: 'Nunito Sans Variable', sans-serif;
+    font-size: 14px;
+  }
+  .receipt-footer {
+    margin-top: 5mm;
+    text-align: center;
+  }
+  .receipt-footer p {
+    margin: 1mm 0;
+  }
+}
