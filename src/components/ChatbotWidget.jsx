@@ -79,7 +79,7 @@ export default function ChatbotWidget() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.94 }}
         onClick={() => setOpen((o) => !o)}
-        className="no-print fixed bottom-20 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#424242] text-white shadow-pop sm:bottom-20 sm:right-6"
+        className="no-print fixed bottom-10 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#424242] text-white shadow-pop sm:bottom-10 sm:right-6"
         aria-label={open ? 'Tutup asisten' : 'Buka asisten AI'}
       >
         {open ? <X size={22} /> : <MessageCircle size={24} />}

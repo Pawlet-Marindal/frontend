@@ -278,16 +278,17 @@ const EMPLOYEES = [
 
 const roundTo500 = (n) => Math.round(n / 500) * 500;
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
+export const DEFAULT_MONTH = '2026-12';
 
 export const buildSeed = () => {
-  const rand = mulberry32(202604);
-  const now = new Date();
+  const rand = mulberry32(202612);
+  const anchor = new Date(2026, 11, 31, 19, 30, 0); // 31 Desember 2026 19:30
   const dayMs = 86400000;
 
   const users = EMPLOYEES.map((u, i) => ({
     ...u,
-    createdAt: new Date(now.getTime() - (200 - i * 10) * dayMs).toISOString(),
+    createdAt: new Date(anchor.getTime() - (220 - i * 10) * dayMs).toISOString(),
   }));
 
   const products = PRODUCTS.map(([nama, kategori, hargaModal, hargaJual, stok, imageUrl], i) => ({
@@ -299,68 +300,55 @@ export const buildSeed = () => {
     hargaJual,
     stok,
     imageUrl: imageUrl || '',
-    createdAt: new Date(now.getTime() - Math.floor(rand() * 120 + 1) * dayMs).toISOString(),
+    createdAt: new Date(anchor.getTime() - Math.floor(rand() * 140 + 1) * dayMs).toISOString(),
   }));
 
-  // Transaksi 125 hari terakhir dengan tren pertumbuhan penjualan yang sehat & konsisten
-  // dari bulan ke bulan serta momentum naik sepanjang bulan berjalan.
+  // Transaksi 4 bulan penuh (Sep–Des 2026) dengan performa puncak di bulan Desember 2026
   const staff = users.filter((u) => u.role === 'Karyawan' && u.status === 'Aktif').concat(users[0]);
   const transactions = [];
   let seq = 1000;
-  const totalDays = 125;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-  // Produk unggulan dengan margin sehat & permintaan tinggi di petshop
+  // Produk dengan margin sehat & permintaan rutin di petshop
   const featuredIndices = [0, 1, 2, 5, 6, 7, 10, 12, 13, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 29];
+  // Target rata-rata omzet harian per bulan agar pertumbuhan antar bulan realistis & konsisten
+  const monthBaseSales = { 9: 1180000, 10: 1450000, 11: 1800000, 12: 2350000 };
+  const modalFactorMap = { 9: 1.07, 10: 1.045, 11: 1.025, 12: 1.0 };
 
-  for (let d = totalDays; d >= 0; d--) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d);
+  const startDate = new Date(2026, 8, 1); // 1 September 2026
+  const endDate = new Date(2026, 11, 31); // 31 Desember 2026
+
+  for (let cur = new Date(startDate); cur <= endDate; cur.setDate(cur.getDate() + 1)) {
+    const day = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate());
+    const m = day.getMonth() + 1;
     const dow = day.getDay();
-    const weekend = dow === 0 || dow === 6;
-    const friday = dow === 5;
+    const daysInThisMonth = new Date(day.getFullYear(), m, 0).getDate();
+    const mp = (day.getDate() - 1) / Math.max(1, daysInThisMonth - 1);
 
-    const progress = (totalDays - d) / totalDays; // 0.0 (4 bulan lalu) -> 1.0 (hari ini)
-    const daysInThisMonth = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
-    const monthProgress = (day.getDate() - 1) / Math.max(1, daysInThisMonth - 1);
+    const baseDaily = monthBaseSales[m] ?? 1800000;
+    // Tren menanjak mulus dari awal hingga akhir bulan + riak akhir pekan yang natural
+    const trendFactor = m === 12 ? 0.72 + 0.56 * mp : 0.85 + 0.30 * mp;
+    const wave = Math.sin(mp * Math.PI * 6) * 0.06 + (dow === 0 || dow === 6 ? 0.09 : dow === 5 ? 0.04 : 0);
+    const jitter = (rand() - 0.5) * 0.08;
+    const targetSales = baseDaily * trendFactor * (1 + wave + jitter);
 
-    // Pertumbuhan bertahap ~20-25% antar bulan + tren naik intra-bulan + lonjakan akhir pekan
-    const macroGrowth = 0.60 + 0.50 * progress;
-    const intraGrowth = 0.88 + 0.24 * monthProgress;
-    const recentMomentum = d <= 6 ? 1.14 : 1.0;
-    const dayBoost = weekend ? 1.22 : friday ? 1.08 : 1.0;
-    let count = Math.max(3, Math.round((4.3 + rand() * 1.4) * macroGrowth * intraGrowth * recentMomentum * dayBoost));
-    if (d === 0 && nowMinutes < 9 * 60 + 30) {
-      count = Math.max(2, Math.round(count * 0.45));
-    }
+    const modalFactor = modalFactorMap[m] ?? 1.0;
+    const dayTrx = [];
+    let daySales = 0;
 
-    const times = Array.from({ length: count }, (_, idx) => {
-      if (d === 0 && nowMinutes < 9 * 60 + 30) {
-        const span = Math.max(15, nowMinutes - 10);
-        return Math.min(nowMinutes - 2, Math.floor(((idx + 1) / (count + 1)) * span));
-      }
-      return 9 * 60 + Math.floor(rand() * 11 * 60);
-    }).sort((a, b) => a - b);
-
-    // Efisiensi biaya modal membaik pada bulan terbaru sehingga rasio keuntungan meningkat
-    const modalFactor = d > 62 ? 1.08 : d > 30 ? 1.04 : 1;
-
-    for (const minutes of times) {
-      if (minutes < 0) continue;
-      const when = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60);
-      if (when.getTime() > now.getTime()) continue;
-
-      const lineCount = 2 + Math.floor(rand() * (1.8 + 0.7 * progress));
+    // Buat transaksi nyata hingga mencapai target harian secara natural
+    while (daySales < targetSales && dayTrx.length < 14) {
+      const remaining = targetSales - daySales;
+      const lineCount = remaining < 220000 ? 1 + Math.floor(rand() * 2) : 2 + Math.floor(rand() * 2);
       const picked = new Set();
       const items = [];
       for (let k = 0; k < lineCount; k++) {
-        const useFeatured = rand() < 0.45 + 0.2 * progress;
-        const p = useFeatured
-          ? products[featuredIndices[Math.floor(rand() * featuredIndices.length)]]
-          : products[Math.floor(rand() * products.length)];
+        const useFeatured = rand() < (m === 12 ? 0.78 : 0.62);
+        const pool = useFeatured ? featuredIndices : products.map((_, idx) => idx).filter((idx) => idx !== 30);
+        const p = products[pool[Math.floor(rand() * pool.length)]];
         if (picked.has(p.id)) continue;
         picked.add(p.id);
-        const baseMaxQty = p.hargaJual < 20000 ? 5 : p.hargaJual < 70000 ? 3 : 2;
-        const qty = 1 + Math.floor(rand() * (baseMaxQty + (progress > 0.7 ? 0.5 : 0)));
+        const maxQty = p.hargaJual < 20000 ? 4 : p.hargaJual < 70000 ? 3 : 2;
+        const qty = 1 + Math.floor(rand() * maxQty);
         items.push({
           productId: p.id,
           name: p.nama,
@@ -372,6 +360,18 @@ export const buildSeed = () => {
       if (!items.length) continue;
       const totalPenjualan = items.reduce((s, i) => s + i.hargaJual * i.qty, 0);
       const totalModal = items.reduce((s, i) => s + i.hargaModal * i.qty, 0);
+      daySales += totalPenjualan;
+      dayTrx.push({ items, totalModal, totalPenjualan, keuntungan: totalPenjualan - totalModal });
+    }
+
+    const times = Array.from({ length: dayTrx.length }, (_, idx) => {
+      const slot = Math.floor(((idx + 0.25 + rand() * 0.5) / dayTrx.length) * 10.5 * 60);
+      return 9 * 60 + Math.min(10 * 60 + 45, slot);
+    }).sort((a, b) => a - b);
+
+    dayTrx.forEach((trx, idx) => {
+      const minutes = times[idx];
+      const when = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60);
       const emp = staff[Math.floor(rand() * staff.length)];
       seq += 1;
       transactions.push({
@@ -379,12 +379,9 @@ export const buildSeed = () => {
         createdAt: when.toISOString(),
         employeeId: emp.id,
         employeeName: emp.nama,
-        items,
-        totalModal,
-        totalPenjualan,
-        keuntungan: totalPenjualan - totalModal,
+        ...trx,
       });
-    }
+    });
   }
 
   const notifications = [
@@ -393,15 +390,15 @@ export const buildSeed = () => {
       type: 'info',
       title: 'Selamat datang di Pawlet',
       message: 'Catat transaksi harian dan pantau modal, penjualan, serta keuntungan secara otomatis.',
-      createdAt: new Date(now.getTime() - 2 * dayMs).toISOString(),
+      createdAt: new Date(anchor.getTime() - 2 * dayMs).toISOString(),
       read: false,
     },
     {
       id: 'n_2',
       type: 'info',
       title: 'Rekap bulanan siap',
-      message: 'Rekap penjualan bulan lalu sudah tersedia di menu Cetak Laporan.',
-      createdAt: new Date(now.getTime() - 5 * dayMs).toISOString(),
+      message: 'Rekap penjualan bulan Desember 2026 sudah tersedia di menu Cetak Laporan.',
+      createdAt: new Date(anchor.getTime() - 5 * dayMs).toISOString(),
       read: false,
     },
   ];

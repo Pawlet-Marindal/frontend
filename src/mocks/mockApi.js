@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 import { db } from './db';
-import { CATEGORIES } from './seed';
+import { CATEGORIES, DEFAULT_MONTH } from './seed';
 import { daysInMonth, monthKey, parseMonthKey, percentChange, shiftMonth, num } from '../utils/format';
 
 /**
@@ -57,7 +57,7 @@ const sumTrx = (list) =>
   );
 
 const validateMonth = (m) => {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m || '')) return monthKey();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m || '')) return DEFAULT_MONTH;
   return m;
 };
 
@@ -75,7 +75,11 @@ const dailyRows = (key) => {
   }
   const isCurrent = today.getFullYear() === year && today.getMonth() + 1 === month;
   const isFuture = new Date(year, month - 1, 1) > today;
-  return rows.map((r) => ({ ...r, future: isFuture || (isCurrent && r.tanggal > today.getDate()) }));
+  const hasFullMonthData = rows.some((r) => r.tanggal > today.getDate() && r.transaksi > 0);
+  return rows.map((r) => ({
+    ...r,
+    future: !hasFullMonthData && r.transaksi === 0 && (isFuture || (isCurrent && r.tanggal > today.getDate())),
+  }));
 };
 
 const topProducts = (list, limit = 5) => {
@@ -126,7 +130,7 @@ const validateUser = (b, { creating, id }) => {
 /* ---------- Chatbot (aturan sederhana, pengganti layanan Gen AI di Back-End) ---------- */
 const chatReply = (text) => {
   const q = text.toLowerCase();
-  const key = monthKey();
+  const key = trxInMonth(monthKey()).length ? monthKey() : DEFAULT_MONTH;
   const s = sumTrx(trxInMonth(key));
   const fmt = (n) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
   if (/(untung|laba|profit)/.test(q)) return `Total keuntungan bulan ini sementara ${fmt(s.keuntungan)} dari penjualan ${fmt(s.penjualan)}.`;
@@ -170,13 +174,24 @@ route('post', '/auth/logout', () => ok({ message: 'Berhasil keluar.' }));
 /* PRODUK */
 route('get', '/products/summary', () => {
   const d = db.get();
-  const now = Date.now();
+  const refTime = d.transactions.length
+    ? Math.max(...d.transactions.map((t) => new Date(t.createdAt).getTime()))
+    : Date.now();
   const day = 86400000;
-  const cur = d.transactions.filter((t) => now - new Date(t.createdAt) <= 7 * day);
-  const prev = d.transactions.filter((t) => now - new Date(t.createdAt) > 7 * day && now - new Date(t.createdAt) <= 14 * day);
+  const cur = d.transactions.filter((t) => {
+    const diff = refTime - new Date(t.createdAt).getTime();
+    return diff >= 0 && diff <= 7 * day;
+  });
+  const prev = d.transactions.filter((t) => {
+    const diff = refTime - new Date(t.createdAt).getTime();
+    return diff > 7 * day && diff <= 14 * day;
+  });
   const sold = (l) => l.reduce((s, t) => s + t.items.reduce((a, i) => a + i.qty, 0), 0);
   const totalStok = d.products.reduce((s, p) => s + p.stok, 0);
-  const newProducts = d.products.filter((p) => now - new Date(p.createdAt) <= 7 * day).length;
+  const newProducts = d.products.filter((p) => {
+    const diff = refTime - new Date(p.createdAt).getTime();
+    return diff >= 0 && diff <= 7 * day;
+  }).length;
   return ok({
     totalProduk: d.products.length,
     totalProdukChange: percentChange(d.products.length, d.products.length - newProducts),
@@ -362,11 +377,12 @@ route('get', '/dashboard/summary', ({ query, user }) => {
   const curList = trxInMonth(key);
   let prevList = trxInMonth(shiftMonth(key, -1));
 
-  // Untuk bulan berjalan, bandingkan secara adil dengan periode MTD (tanggal & jam yang sama) bulan lalu
+  // Untuk bulan berjalan yang belum penuh, bandingkan dengan periode MTD bulan lalu
   const today = new Date();
   const { year, month } = parseMonthKey(key);
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() + 1 === month;
-  if (isCurrentMonth && today.getDate() < daysInMonth(key)) {
+  const maxCurDay = curList.reduce((m, t) => Math.max(m, new Date(t.createdAt).getDate()), 0);
+  if (isCurrentMonth && today.getDate() < daysInMonth(key) && maxCurDay <= today.getDate()) {
     const cutoffDay = today.getDate();
     const cutoffMins = today.getHours() * 60 + today.getMinutes();
     const mtdPrev = prevList.filter((t) => {
@@ -374,7 +390,6 @@ route('get', '/dashboard/summary', ({ query, user }) => {
       const d = dt.getDate();
       if (d < cutoffDay) return true;
       if (d > cutoffDay) return false;
-      // Jika masih pagi/dini hari, ambil paruh pertama hari yang sama bulan lalu agar perbandingan tetap proporsional
       const prevMins = dt.getHours() * 60 + dt.getMinutes();
       return cutoffMins < 9 * 60 + 30 ? prevMins <= 13 * 60 : prevMins <= cutoffMins;
     });

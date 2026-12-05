@@ -20,6 +20,7 @@ import { userService } from '../services/userService';
 import { summarizeItems } from '../utils/calc';
 import { avatarColor, cx, dateShort, downloadText, formatPercent, initials, monthKey, monthLabel, numberId, rupiah, timeWib } from '../utils/format';
 import { reportToCsv } from '../utils/report';
+import { DEFAULT_MONTH } from '../mocks/seed';
 
 function WalletImage({ size }) {
   return <img src={walletImage} alt="" width={size} height={size} />;
@@ -128,7 +129,7 @@ function InsightsCard({ month }) {
 
 export default function Dashboard() {
   const toast = useToast();
-  const [month, setMonth] = useState(monthKey());
+  const [month, setMonth] = useState(DEFAULT_MONTH);
   const [search, setSearch] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
