@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="public/login-mockup-hd.webp" alt="Pratinjau Dashboard Performa Penjualan Pawlet" width="100%" />
+  <img src="public/login-mockup-hd.png" alt="Pratinjau Dashboard Performa Penjualan Pawlet" width="100%" />
 </p>
 
 ---
