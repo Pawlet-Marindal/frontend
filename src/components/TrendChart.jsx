@@ -10,7 +10,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { monthLabel, num, rupiah, rupiahSingkat } from '../utils/format';
+import { num, rupiah, rupiahSingkat } from '../utils/format';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
@@ -31,34 +31,21 @@ const gradient = (hex) => (context) => {
   return g;
 };
 
-// Tampilkan titik untuk tanggal transaksi yang terisolasi (kiri & kanan null) agar tetap terlihat saat spanGaps: false
-const isolatedPointRadius = (ctx) => {
-  const arr = ctx.dataset?.data || [];
-  const i = ctx.dataIndex;
-  if (arr[i] === null || arr[i] === undefined) return 0;
-  const prevNull = i === 0 || arr[i - 1] === null || arr[i - 1] === undefined;
-  const nextNull = i === arr.length - 1 || arr[i + 1] === null || arr[i + 1] === undefined;
-  return prevNull && nextNull ? 4 : 0;
-};
-
 export default function TrendChart({ data, height = 320 }) {
-  const monthText = data?.month ? monthLabel(data.month) : '';
-
   const chartData = useMemo(() => {
-    const clean = (arr = []) => arr.map((v) => (v === null || v === undefined ? null : num(v)));
+    const clean = (arr) => arr.map((v) => (v === null || v === undefined ? null : num(v)));
     return {
-      labels: data?.labels || [],
+      labels: data.labels,
       datasets: [
         {
           label: 'Total Penjualan',
-          data: clean(data?.penjualan),
+          data: clean(data.penjualan),
           borderColor: CHART_COLORS.penjualan,
           backgroundColor: gradient(CHART_COLORS.penjualan),
           fill: true,
           tension: 0.45,
           borderWidth: 2.5,
-          pointRadius: isolatedPointRadius,
-          pointBackgroundColor: CHART_COLORS.penjualan,
+          pointRadius: 0,
           pointHoverRadius: 6,
           pointHoverBorderWidth: 2.5,
           pointHoverBackgroundColor: '#FFFFFF',
@@ -68,14 +55,13 @@ export default function TrendChart({ data, height = 320 }) {
         },
         {
           label: 'Total Keuntungan',
-          data: clean(data?.keuntungan),
+          data: clean(data.keuntungan),
           borderColor: CHART_COLORS.keuntungan,
           fill: false,
           borderDash: [5, 4],
           tension: 0.45,
           borderWidth: 2,
-          pointRadius: isolatedPointRadius,
-          pointBackgroundColor: CHART_COLORS.keuntungan,
+          pointRadius: 0,
           pointHoverRadius: 5,
           pointHoverBorderWidth: 2,
           pointHoverBackgroundColor: '#FFFFFF',
@@ -106,16 +92,8 @@ export default function TrendChart({ data, height = 320 }) {
           titleFont: { size: 12, weight: '700', family: 'Nunito Sans, sans-serif' },
           bodyFont: { size: 12, family: 'Nunito Sans, sans-serif' },
           callbacks: {
-            title: (items) => {
-              const raw = items?.[0]?.label ?? '';
-              if (!raw) return '';
-              return /^\d+$/.test(String(raw)) && monthText ? `${raw} ${monthText}` : String(raw);
-            },
-            label: (c) => {
-              const val = c.parsed?.y;
-              if (val === null || val === undefined) return `  ${c.dataset.label}: Tidak ada transaksi`;
-              return `  ${c.dataset.label}: ${rupiah(val)}`;
-            },
+            title: (items) => `${items[0].label}`,
+            label: (c) => `  ${c.dataset.label}: ${rupiah(c.parsed.y)}`,
           },
         },
       },
@@ -150,7 +128,7 @@ export default function TrendChart({ data, height = 320 }) {
         },
       },
     }),
-    [monthText]
+    []
   );
 
   return (

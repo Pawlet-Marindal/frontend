@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, ArrowUpDown, ChevronRight, Download, Filter, Lightbulb, Search, TrendingDown, TrendingUp, LineChart, SearchX, Check, X } from 'lucide-react';
@@ -11,15 +11,16 @@ import ChatbotWidget from '../components/ChatbotWidget';
 import { AnimatedNumber } from '../components/Counter';
 import { EmptyState, ErrorState, Skeleton, Spinner, TableSkeleton } from '../components/States';
 import { fadeUp, rowVariant, stagger } from '../components/motion';
-import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDebounce, useFetch } from '../hooks/hooks';
 import { analyticsService } from '../services/analyticsService';
 import { dashboardService } from '../services/dashboardService';
 import { transactionService } from '../services/transactionService';
+import { userService } from '../services/userService';
 import { summarizeItems } from '../utils/calc';
 import { avatarColor, cx, dateShort, downloadText, formatPercent, initials, monthKey, monthLabel, numberId, rupiah, timeWib } from '../utils/format';
 import { reportToCsv } from '../utils/report';
+import { DEFAULT_MONTH } from '../mocks/seed';
 
 function WalletImage({ size }) {
   return <img src={walletImage} alt="" width={size} height={size} />;
@@ -127,9 +128,8 @@ function InsightsCard({ month }) {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth();
   const toast = useToast();
-  const [month, setMonth] = useState(monthKey());
+  const [month, setMonth] = useState(DEFAULT_MONTH);
   const [search, setSearch] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -139,21 +139,10 @@ export default function Dashboard() {
   const summary = useFetch(() => dashboardService.summary(month), [month]);
   const trend = useFetch(() => dashboardService.trend(month), [month]);
   const recent = useFetch(() => transactionService.list({ month, limit: 5, search: term, employeeId }), [month, term, employeeId]);
-  const monthTrx = useFetch(() => transactionService.list({ month, limit: 100 }), [month]);
-
-  const staffOptions = useMemo(() => {
-    const map = new Map();
-    if (user?.id) map.set(String(user.id), { id: String(user.id), nama: user.nama });
-    (monthTrx.data?.data || []).forEach((t) => {
-      if (t.employeeId && !map.has(String(t.employeeId))) {
-        map.set(String(t.employeeId), { id: String(t.employeeId), nama: t.employeeName });
-      }
-    });
-    return [...map.values()];
-  }, [monthTrx.data, user]);
+  const staff = useFetch(() => userService.list(), []);
 
   const s = summary.data;
-  const trendEmpty = trend.data && (trend.data.penjualan || []).every((v) => v === null || v === undefined || v === 0);
+  const trendEmpty = trend.data && trend.data.penjualan.every((v) => !v);
 
   const download = async () => {
     setDownloading(true);
@@ -289,7 +278,7 @@ export default function Dashboard() {
                     <div className="fixed inset-0 z-10" onClick={() => setFilterOpen(false)} />
                     <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-2xl border border-surface-line bg-white p-2 shadow-pop">
                       <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-400">Nama Karyawan</p>
-                      {[{ id: '', nama: 'Semua karyawan' }, ...staffOptions].map((u) => (
+                      {[{ id: '', nama: 'Semua karyawan' }, ...(staff.data || [])].map((u) => (
                         <button
                           key={u.id}
                           onClick={() => {

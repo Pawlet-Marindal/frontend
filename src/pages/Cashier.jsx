@@ -177,7 +177,7 @@ export default function Cashier() {
   const toast = useToast();
   const { prefs } = usePrefs();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const { data, loading, error, reload } = useFetch(() => productService.list({ limit: 'all' }), []);
+  const { data, loading, error, reload } = useFetch(() => productService.list({ limit: 500 }), []);
   const categories = useFetch(() => productService.categories(), []);
 
   const [category, setCategory] = useState('');

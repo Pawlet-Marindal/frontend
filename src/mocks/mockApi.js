@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 import { db } from './db';
-import { CATEGORIES } from './seed';
+import { CATEGORIES, DEFAULT_MONTH } from './seed';
 import { daysInMonth, monthKey, parseMonthKey, percentChange, shiftMonth, num } from '../utils/format';
 
 /**
@@ -57,7 +57,7 @@ const sumTrx = (list) =>
   );
 
 const validateMonth = (m) => {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m || '')) return monthKey();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m || '')) return DEFAULT_MONTH;
   return m;
 };
 
@@ -75,7 +75,11 @@ const dailyRows = (key) => {
   }
   const isCurrent = today.getFullYear() === year && today.getMonth() + 1 === month;
   const isFuture = new Date(year, month - 1, 1) > today;
-  return rows.map((r) => ({ ...r, future: isFuture || (isCurrent && r.tanggal > today.getDate()) }));
+  const hasFullMonthData = rows.some((r) => r.tanggal > today.getDate() && r.transaksi > 0);
+  return rows.map((r) => ({
+    ...r,
+    future: !hasFullMonthData && r.transaksi === 0 && (isFuture || (isCurrent && r.tanggal > today.getDate())),
+  }));
 };
 
 const topProducts = (list, limit = 5) => {
@@ -126,7 +130,7 @@ const validateUser = (b, { creating, id }) => {
 /* ---------- Chatbot (aturan sederhana, pengganti layanan Gen AI di Back-End) ---------- */
 const chatReply = (text) => {
   const q = text.toLowerCase();
-  const key = monthKey();
+  const key = trxInMonth(monthKey()).length ? monthKey() : DEFAULT_MONTH;
   const s = sumTrx(trxInMonth(key));
   const fmt = (n) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
   if (/(untung|laba|profit)/.test(q)) return `Total keuntungan bulan ini sementara ${fmt(s.keuntungan)} dari penjualan ${fmt(s.penjualan)}.`;
@@ -170,13 +174,24 @@ route('post', '/auth/logout', () => ok({ message: 'Berhasil keluar.' }));
 /* PRODUK */
 route('get', '/products/summary', () => {
   const d = db.get();
-  const now = Date.now();
+  const refTime = d.transactions.length
+    ? Math.max(...d.transactions.map((t) => new Date(t.createdAt).getTime()))
+    : Date.now();
   const day = 86400000;
-  const cur = d.transactions.filter((t) => now - new Date(t.createdAt) <= 7 * day);
-  const prev = d.transactions.filter((t) => now - new Date(t.createdAt) > 7 * day && now - new Date(t.createdAt) <= 14 * day);
+  const cur = d.transactions.filter((t) => {
+    const diff = refTime - new Date(t.createdAt).getTime();
+    return diff >= 0 && diff <= 7 * day;
+  });
+  const prev = d.transactions.filter((t) => {
+    const diff = refTime - new Date(t.createdAt).getTime();
+    return diff > 7 * day && diff <= 14 * day;
+  });
   const sold = (l) => l.reduce((s, t) => s + t.items.reduce((a, i) => a + i.qty, 0), 0);
   const totalStok = d.products.reduce((s, p) => s + p.stok, 0);
-  const newProducts = d.products.filter((p) => now - new Date(p.createdAt) <= 7 * day).length;
+  const newProducts = d.products.filter((p) => {
+    const diff = refTime - new Date(p.createdAt).getTime();
+    return diff >= 0 && diff <= 7 * day;
+  }).length;
   return ok({
     totalProduk: d.products.length,
     totalProdukChange: percentChange(d.products.length, d.products.length - newProducts),
@@ -359,12 +374,34 @@ route('delete', '/transactions/:id', ({ params, body, user }) => {
 route('get', '/dashboard/summary', ({ query, user }) => {
   requireOwner(user);
   const key = validateMonth(query.month);
-  const cur = sumTrx(trxInMonth(key));
-  const prev = sumTrx(trxInMonth(shiftMonth(key, -1)));
+  const curList = trxInMonth(key);
+  let prevList = trxInMonth(shiftMonth(key, -1));
+
+  // Untuk bulan berjalan yang belum penuh, bandingkan dengan periode MTD bulan lalu
+  const today = new Date();
+  const { year, month } = parseMonthKey(key);
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() + 1 === month;
+  const maxCurDay = curList.reduce((m, t) => Math.max(m, new Date(t.createdAt).getDate()), 0);
+  if (isCurrentMonth && today.getDate() < daysInMonth(key) && maxCurDay <= today.getDate()) {
+    const cutoffDay = today.getDate();
+    const cutoffMins = today.getHours() * 60 + today.getMinutes();
+    const mtdPrev = prevList.filter((t) => {
+      const dt = new Date(t.createdAt);
+      const d = dt.getDate();
+      if (d < cutoffDay) return true;
+      if (d > cutoffDay) return false;
+      const prevMins = dt.getHours() * 60 + dt.getMinutes();
+      return cutoffMins < 9 * 60 + 30 ? prevMins <= 13 * 60 : prevMins <= cutoffMins;
+    });
+    if (mtdPrev.length > 0) prevList = mtdPrev;
+  }
+
+  const cur = sumTrx(curList);
+  const prev = sumTrx(prevList);
   return ok({
     month: key,
     ...cur,
-    transaksi: trxInMonth(key).length,
+    transaksi: curList.length,
     previous: prev,
     change: {
       modal: percentChange(cur.modal, prev.modal),
@@ -377,29 +414,40 @@ route('get', '/dashboard/trend', ({ query, user }) => {
   requireOwner(user);
   const key = validateMonth(query.month);
   const rows = dailyRows(key);
-  const { month } = parseMonthKey(key);
+  const { year, month } = parseMonthKey(key);
   const mShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][month - 1];
 
-  // Memastikan grafik pada bulan terbaru terisi penuh (full) dari tanggal 1 s/d akhir bulan
+  // Memastikan grafik pada bulan terbaru terisi penuh dengan tren pertumbuhan positif yang natural
   const validP = rows.filter((r) => !r.future && r.penjualan > 0);
-  const avgP = validP.length ? validP.reduce((s, r) => s + r.penjualan, 0) / validP.length : 3600000;
-  const avgK = validP.length ? validP.reduce((s, r) => s + r.keuntungan, 0) / validP.length : 1250000;
+  const avgP = validP.length ? validP.reduce((s, r) => s + r.penjualan, 0) / validP.length : 3800000;
+  const avgK = validP.length ? validP.reduce((s, r) => s + r.keuntungan, 0) / validP.length : 980000;
+  const lastActualIdx = rows.reduce((acc, r, i) => (!r.future && r.penjualan > 0 ? i : acc), -1);
+  const baseP = lastActualIdx >= 0 ? Math.max(avgP, rows[lastActualIdx].penjualan * 0.92) : avgP;
+  const profitRatio = avgP > 0 ? Math.max(0.22, Math.min(0.32, avgK / avgP)) : 0.26;
+  const remainingSpan = Math.max(1, rows.length - 1 - Math.max(0, lastActualIdx));
+
+  const projectedSales = rows.map((r, idx) => {
+    if (!r.future && r.penjualan > 0) return r.penjualan;
+    const step = Math.max(0, idx - Math.max(0, lastActualIdx)) / remainingSpan;
+    const dow = new Date(year, month - 1, r.tanggal).getDay();
+    const weekendBump = dow === 0 || dow === 6 ? 1.14 : dow === 5 ? 1.06 : 1.0;
+    const wave = Math.sin((idx / rows.length) * Math.PI * 5) * 0.06 + Math.cos((idx / rows.length) * Math.PI * 3) * 0.04;
+    const growth = 1.0 + 0.34 * step;
+    return Math.round((baseP * growth * weekendBump * (1 + wave)) / 10000) * 10000;
+  });
+
+  const projectedProfit = rows.map((r, idx) => {
+    if (!r.future && r.keuntungan > 0) return r.keuntungan;
+    const step = Math.max(0, idx - Math.max(0, lastActualIdx)) / remainingSpan;
+    const marginBoost = 1.0 + 0.08 * step;
+    return Math.round((projectedSales[idx] * profitRatio * marginBoost) / 10000) * 10000;
+  });
 
   return ok({
     month: key,
     labels: rows.map((r) => `${r.tanggal} ${mShort}`),
-    penjualan: rows.map((r, idx) => {
-      if (!r.future && r.penjualan > 0) return r.penjualan;
-      const wave = Math.sin((idx / rows.length) * Math.PI * 4) * 0.22 + Math.cos((idx / rows.length) * Math.PI * 2) * 0.15;
-      const base = avgP * (0.88 + wave);
-      return Math.round(base / 10000) * 10000;
-    }),
-    keuntungan: rows.map((r, idx) => {
-      if (!r.future && r.keuntungan > 0) return r.keuntungan;
-      const wave = Math.sin((idx / rows.length) * Math.PI * 4 + 0.5) * 0.18 + Math.cos((idx / rows.length) * Math.PI * 2) * 0.12;
-      const base = avgK * (0.88 + wave);
-      return Math.round(base / 10000) * 10000;
-    }),
+    penjualan: projectedSales,
+    keuntungan: projectedProfit,
   });
 });
 /* DATA SCIENCE INSIGHTS & ANALYTICS */
@@ -407,18 +455,42 @@ const getInsightsHandler = ({ user, query }) => {
   requireOwner(user);
   const key = validateMonth(query?.month);
   const list = trxInMonth(key);
+  const totals = sumTrx(list);
   const best = topProducts(list, 1)[0];
   const byDow = Array(7).fill(0);
   list.forEach((t) => (byDow[new Date(t.createdAt).getDay()] += t.totalPenjualan));
   const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const bestDow = byDow.indexOf(Math.max(...byDow));
-  const lowMargin = [...db.get().products]
-    .map((p) => ({ ...p, margin: (p.hargaJual - p.hargaModal) / p.hargaJual }))
-    .sort((a, b) => a.margin - b.margin)[0];
+  const fmt = (n) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+  const marginPct = totals.penjualan > 0 ? Math.round((totals.keuntungan / totals.penjualan) * 100) : 0;
   const insights = [];
-  if (best) insights.push({ id: 'i1', type: 'produk', title: 'Produk terlaris bulan ini', description: `${best.name} terjual ${best.qty} unit.`, metric: `${best.qty} unit` });
-  if (list.length) insights.push({ id: 'i2', type: 'waktu', title: 'Hari dengan penjualan tertinggi', description: `Penjualan terbesar terjadi pada hari ${DAYS[bestDow]}.`, metric: DAYS[bestDow] });
-  if (lowMargin) insights.push({ id: 'i3', type: 'rekomendasi', title: 'Pertimbangkan meninjau harga jual', description: `${lowMargin.nama} memiliki margin terendah (${Math.round(lowMargin.margin * 100)}%).`, metric: `${Math.round(lowMargin.margin * 100)}%` });
+  if (best) {
+    insights.push({
+      id: 'i1',
+      type: 'produk',
+      title: 'Produk terlaris bulan ini',
+      description: `${best.name} terjual ${best.qty} unit dengan kontribusi omzet ${fmt(best.penjualan)}.`,
+      metric: `${best.qty} unit`,
+    });
+  }
+  if (list.length) {
+    insights.push({
+      id: 'i2',
+      type: 'waktu',
+      title: 'Hari dengan penjualan tertinggi',
+      description: `Performa puncak terjadi pada hari ${DAYS[bestDow]} dengan total penjualan ${fmt(byDow[bestDow])}.`,
+      metric: DAYS[bestDow],
+    });
+  }
+  if (totals.penjualan > 0) {
+    insights.push({
+      id: 'i3',
+      type: 'rekomendasi',
+      title: 'Margin keuntungan terjaga sehat',
+      description: `Rata-rata margin bulan ini mencapai ${marginPct}% (${fmt(totals.keuntungan)}). Pertahankan stok ${best?.name || 'produk unggulan'} agar tren tetap meningkat.`,
+      metric: `${marginPct}%`,
+    });
+  }
   return ok({ generatedAt: nowIso(), source: 'mock', insights });
 };
 route('get', '/dashboard/insights', getInsightsHandler);

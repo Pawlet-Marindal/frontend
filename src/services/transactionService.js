@@ -1,14 +1,11 @@
 import http, { unwrap } from './http';
 
-const cleanParams = (params = {}) =>
-  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
-
 export const transactionService = {
   async list(params = {}) {
-    return unwrap(await http.get('/transactions', { params: cleanParams(params) }));
+    return unwrap(await http.get('/transactions', { params }));
   },
   async get(id) {
-    return unwrap(await http.get(`/transactions/${encodeURIComponent(id)}`)).data;
+    return unwrap(await http.get(`/transactions/${id}`)).data;
   },
   /**
    * Kirim HANYA productId + qty. Harga modal & harga jual di-snapshot oleh
@@ -16,11 +13,7 @@ export const transactionService = {
    * @param {{productId: string, qty: number}[]} items
    */
   async create(items) {
-    const sanitized = (items || []).map(({ productId, qty }) => ({
-      productId: String(productId),
-      qty: Number(qty),
-    }));
-    return unwrap(await http.post('/transactions', { items: sanitized })).data;
+    return unwrap(await http.post('/transactions', { items })).data;
   },
   /**
    * Hapus / retur SELURUH transaksi. DELETE /api/v1/transactions/:id

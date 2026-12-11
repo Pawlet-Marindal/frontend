@@ -22,6 +22,7 @@ export default function ProductThumb({ product, className = 'h-10 w-10', iconSiz
           src={product.imageUrl}
           alt={product.nama}
           loading="lazy"
+          referrerPolicy="no-referrer"
           className="absolute inset-0 h-full w-full bg-white object-contain"
           onError={(e) => (e.currentTarget.style.display = 'none')}
         />

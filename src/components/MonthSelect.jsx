@@ -1,11 +1,13 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
+import { DEFAULT_MONTH } from '../mocks/seed';
 import { monthKey, monthLabel, shiftMonth, cx } from '../utils/format';
 
 /** Dropdown bulan (N bulan terakhir). Nilai: "YYYY-MM". */
 export default function MonthSelect({ value, onChange, months = 12, icon = true, className = '', align = 'pill', ariaLabel = 'Pilih bulan', allLabel }) {
-  const now = monthKey();
-  const options = Array.from({ length: months }, (_, i) => shiftMonth(now, -i));
-  if (value && !options.includes(value)) options.push(value);
+  const current = monthKey();
+  const base = current > DEFAULT_MONTH ? current : DEFAULT_MONTH;
+  const options = Array.from({ length: months }, (_, i) => shiftMonth(base, -i));
+  if (value && !options.includes(value)) options.unshift(value);
   return (
     <div className={cx('relative inline-flex items-center', className)}>
       {icon && <CalendarDays size={16} className="pointer-events-none absolute left-3 text-ink-700" />}
