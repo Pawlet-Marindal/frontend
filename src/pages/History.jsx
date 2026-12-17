@@ -13,7 +13,7 @@ import { usePrefs } from '../context/PrefsContext';
 import { useToast } from '../context/ToastContext';
 import { useDebounce, useFetch, useMediaQuery } from '../hooks/hooks';
 import { transactionService } from '../services/transactionService';
-import { settingsService, userService } from '../services/userService';
+import { settingsService } from '../services/userService';
 import { summarizeItems } from '../utils/calc';
 import { avatarColor, cx, dateShort, dateTimeLong, downloadText, initials, monthLabel, numberId, rupiah, timeWib, toCsv } from '../utils/format';
 
@@ -133,9 +133,9 @@ function DetailPanel({ trx, onClose, showClose = true, canManage = false, onRetu
           <div className="receipt-grand-total"><span>Total</span><b>{rupiah(trx.totalPenjualan)}</b></div>
         </div>
 
-        {store.data?.catatanStruk && (
+        {(store.data?.catatanStruk || store.data?.footerStruk) && (
           <footer className="receipt-footer">
-            <p>{store.data.catatanStruk}</p>
+            <p>{store.data.catatanStruk || store.data.footerStruk}</p>
             <p>*** Terima kasih ***</p>
           </footer>
         )}
@@ -179,7 +179,18 @@ export default function History() {
     () => transactionService.list({ search: term, month, employeeId, page, limit: prefs.rowsPerPage }),
     [term, month, employeeId, page, prefs.rowsPerPage]
   );
-  const staff = useFetch(() => userService.list(), [], { enabled: user.role === 'Pemilik' });
+  const staffTrx = useFetch(() => transactionService.list({ limit: 100 }), [], { enabled: user.role === 'Pemilik' });
+
+  const staffOptions = useMemo(() => {
+    const map = new Map();
+    if (user?.id) map.set(String(user.id), { id: String(user.id), nama: user.nama });
+    (staffTrx.data?.data || []).forEach((t) => {
+      if (t.employeeId && !map.has(String(t.employeeId))) {
+        map.set(String(t.employeeId), { id: String(t.employeeId), nama: t.employeeName });
+      }
+    });
+    return [...map.values()];
+  }, [staffTrx.data, user]);
 
   const rows = data?.data || [];
   const selected = useMemo(() => rows.find((r) => r.id === selectedId) || null, [rows, selectedId]);
@@ -307,8 +318,9 @@ export default function History() {
       }
       reload({ silent: true });
     } catch (e) {
-      setActionError(e.message || 'Permintaan gagal diproses.');
-      toast.error('Retur / hapus gagal', e.message);
+      const fieldMsg = e.errors ? Object.values(e.errors)[0] : '';
+      setActionError(fieldMsg || e.message || 'Permintaan gagal diproses.');
+      toast.error('Retur / hapus gagal', fieldMsg || e.message);
     } finally {
       setActionBusy(false);
     }
@@ -362,7 +374,7 @@ export default function History() {
               {user.role === 'Pemilik' && (
                 <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} aria-label="Karyawan" className="input w-full sm:w-48">
                   <option value="">Semua karyawan</option>
-                  {(staff.data || [])?.map((u) => (
+                  {staffOptions.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.nama}
                     </option>

@@ -42,7 +42,7 @@ function ForgotPassword({ open, onClose }) {
       onClose();
       setEmail('');
     } catch (err) {
-      setError(err.message);
+      setError(err.status === 404 ? 'Fitur reset password belum tersedia di server. Silakan hubungi Pemilik Usaha.' : err.message);
     } finally {
       setBusy(false);
     }

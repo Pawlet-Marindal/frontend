@@ -11,6 +11,7 @@ import { ConfirmDialog, Modal } from '../components/Modal';
 import { Field, MoneyInput } from '../components/Field';
 import { EmptyState, ErrorState, Skeleton, Spinner, TableSkeleton } from '../components/States';
 import { easeOutExpo, fadeUp, rowVariant, stagger } from '../components/motion';
+import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { useToast } from '../context/ToastContext';
 import { useClickOutside, useDebounce, useFetch } from '../hooks/hooks';
@@ -22,6 +23,7 @@ const EMPTY = { nama: '', kategori: '', hargaModal: '', hargaJual: '', stok: '',
 function validate(f) {
   const e = {};
   if (!f.nama.trim()) e.nama = 'Nama produk wajib diisi.';
+  else if (f.nama.trim().length < 2) e.nama = 'Nama produk minimal 2 karakter.';
   else if (f.nama.trim().length > 100) e.nama = 'Nama produk maksimal 100 karakter.';
   if (!f.kategori.trim()) e.kategori = 'Kategori wajib diisi.';
   for (const k of ['hargaModal', 'hargaJual']) {
@@ -220,6 +222,8 @@ function StatCard({ icon: Icon, label, value, change, loading }) {
 }
 
 export default function Products() {
+  const { user } = useAuth();
+  const canManage = user?.role === 'Pemilik';
   const toast = useToast();
   const { prefs } = usePrefs();
   const [params] = useSearchParams();
@@ -344,14 +348,16 @@ export default function Products() {
                 </span>
               )}
             </button>
-            <button className="btn-primary min-h-[40px]" onClick={() => setForm({ open: true, product: null })}>
-              <PackagePlus size={16} /> Tambah Produk
-            </button>
+            {canManage && (
+              <button className="btn-primary min-h-[40px]" onClick={() => setForm({ open: true, product: null })}>
+                <PackagePlus size={16} /> Tambah Produk
+              </button>
+            )}
           </div>
         </div>
 
         <AnimatePresence>
-          {selected.length > 0 && (
+          {canManage && selected.length > 0 && (
             <motion.div
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -375,34 +381,38 @@ export default function Products() {
           <table className="hidden w-full min-w-[840px] lg:table">
             <thead>
               <tr className="bg-surface-muted/50">
-                <th className="th w-12">
-                  <input
-                    ref={selectAllRef}
-                    type="checkbox"
-                    checked={allChecked}
-                    onChange={() => setSelected(allChecked ? [] : rows.map((r) => r.id))}
-                    className="h-4 w-4 cursor-pointer rounded border-surface-line accent-primary-500"
-                    aria-label="Pilih semua"
-                  />
-                </th>
+                {canManage && (
+                  <th className="th w-12">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      checked={allChecked}
+                      onChange={() => setSelected(allChecked ? [] : rows.map((r) => r.id))}
+                      className="h-4 w-4 cursor-pointer rounded border-surface-line accent-primary-500"
+                      aria-label="Pilih semua"
+                    />
+                  </th>
+                )}
                 <th className="th text-left">Produk</th>
                 <th className="th !pl-1.5 text-left">ID &amp; Waktu</th>
                 <th className="th !pr-5 text-right">Harga Modal</th>
                 <th className="th !pr-5 text-right">Harga Jual</th>
                 <th className="th !pr-5 text-right">Stok</th>
-                <th className="th !pr-5 text-right">Aksi</th>
+                {canManage && <th className="th !pr-5 text-right">Aksi</th>}
               </tr>
             </thead>
             {!list.loading && !list.error && rows.length > 0 && (
               <motion.tbody key={`${term}-${category}-${page}`} variants={stagger(0.03, 0)} initial="hidden" animate="show" className="divide-y divide-surface-line">
                 {rows.map((p) => {
-                  const checked = selected.includes(p.id);
+                  const checked = canManage && selected.includes(p.id);
                   return (
                     <motion.tr key={p.id} variants={rowVariant} className={cx('transition-colors', checked ? 'bg-primary-50/50' : 'hover:bg-surface-muted/50')}>
-                      <td className="td relative w-12">
-                        {checked && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary-500" />}
-                        <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="h-4 w-4 cursor-pointer rounded border-surface-line accent-primary-500" aria-label={`Pilih ${p.nama}`} />
-                      </td>
+                      {canManage && (
+                        <td className="td relative w-12">
+                          {checked && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary-500" />}
+                          <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="h-4 w-4 cursor-pointer rounded border-surface-line accent-primary-500" aria-label={`Pilih ${p.nama}`} />
+                        </td>
+                      )}
                       <td className="td">
                         <div className="flex items-center gap-3">
                           <ProductThumb product={p} className="h-11 w-11 shrink-0" />
@@ -429,11 +439,13 @@ export default function Products() {
                           <span className="font-semibold text-ink-900">{numberId(p.stok)}</span>
                         )}
                       </td>
-                      <td className="td !pr-5 text-right">
-                        <div className="inline-flex justify-end">
-                          <RowMenu onEdit={() => setForm({ open: true, product: p })} onDelete={() => setDel({ ids: [p.id], label: p.nama })} />
-                        </div>
-                      </td>
+                      {canManage && (
+                        <td className="td !pr-5 text-right">
+                          <div className="inline-flex justify-end">
+                            <RowMenu onEdit={() => setForm({ open: true, product: p })} onDelete={() => setDel({ ids: [p.id], label: p.nama })} />
+                          </div>
+                        </td>
+                      )}
                     </motion.tr>
                   );
                 })}
@@ -443,12 +455,14 @@ export default function Products() {
           {!list.loading && !list.error && rows.length > 0 && (
             <div className="flex flex-col gap-3 p-3 sm:p-4 lg:hidden">
               {rows.map((p) => {
-                const checked = selected.includes(p.id);
+                const checked = canManage && selected.includes(p.id);
                 const margin = p.hargaJual - p.hargaModal;
                 return (
                   <div key={p.id} className={cx('flex min-w-0 flex-col gap-3 rounded-2xl border bg-white p-3.5 shadow-2xs', checked ? 'border-primary-300 bg-primary-50/40' : 'border-surface-line')}>
                     <div className="flex items-start justify-between gap-3">
-                      <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="mt-1 h-4 w-4 shrink-0 accent-primary-500" aria-label={`Pilih ${p.nama}`} />
+                      {canManage && (
+                        <input type="checkbox" checked={checked} onChange={() => toggle(p.id)} className="mt-1 h-4 w-4 shrink-0 accent-primary-500" aria-label={`Pilih ${p.nama}`} />
+                      )}
                       <ProductThumb product={p} className="h-11 w-11 shrink-0" />
                       <div className="min-w-0 flex-1 break-words">
                         <p className="text-[13.5px] font-bold leading-snug text-ink-900">{p.nama}</p>
@@ -478,14 +492,16 @@ export default function Products() {
                         <p className={cx('font-bold tabular-nums', margin >= 0 ? 'text-success-500' : 'text-danger-500')}>{rupiah(margin)}</p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-end gap-2 border-t border-surface-line pt-2.5">
-                      <button className="btn-outline min-h-[40px] flex-1 sm:flex-none" onClick={() => setForm({ open: true, product: p })}>
-                        <Pencil size={15} /> Edit
-                      </button>
-                      <button className="btn-danger min-h-[40px] flex-1 sm:flex-none" onClick={() => setDel({ ids: [p.id], label: p.nama })}>
-                        <Trash2 size={15} /> Hapus
-                      </button>
-                    </div>
+                    {canManage && (
+                      <div className="flex items-center justify-end gap-2 border-t border-surface-line pt-2.5">
+                        <button className="btn-outline min-h-[40px] flex-1 sm:flex-none" onClick={() => setForm({ open: true, product: p })}>
+                          <Pencil size={15} /> Edit
+                        </button>
+                        <button className="btn-danger min-h-[40px] flex-1 sm:flex-none" onClick={() => setDel({ ids: [p.id], label: p.nama })}>
+                          <Trash2 size={15} /> Hapus
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -497,8 +513,8 @@ export default function Products() {
             <EmptyState
               icon={term || category ? SearchX : Package}
               title={term || category ? 'Produk tidak ditemukan' : 'Belum ada produk'}
-              message={term || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk pertama Anda untuk mulai mencatat transaksi.'}
-              action={!term && !category && <button className="btn-primary" onClick={() => setForm({ open: true, product: null })}><PackagePlus size={16} /> Tambah Produk</button>}
+              message={term || category ? 'Coba kata kunci atau kategori lain.' : canManage ? 'Tambahkan produk pertama Anda untuk mulai mencatat transaksi.' : 'Belum ada produk yang tersedia di toko saat ini.'}
+              action={canManage && !term && !category && <button className="btn-primary" onClick={() => setForm({ open: true, product: null })}><PackagePlus size={16} /> Tambah Produk</button>}
             />
           )}
         </div>

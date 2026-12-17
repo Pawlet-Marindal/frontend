@@ -11,11 +11,10 @@ import { useFetch } from '../hooks/hooks';
 import { dashboardService } from '../services/dashboardService';
 import { downloadText, monthKey, monthLabel, numberId, rupiah } from '../utils/format';
 import { reportToCsv } from '../utils/report';
-import { DEFAULT_MONTH } from '../mocks/seed';
 
 export default function Report() {
   const toast = useToast();
-  const [month, setMonth] = useState(DEFAULT_MONTH);
+  const [month, setMonth] = useState(monthKey());
   const { data, loading, error, reload } = useFetch(() => dashboardService.report(month), [month]);
 
   const csv = () => {

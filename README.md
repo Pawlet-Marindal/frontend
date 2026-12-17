@@ -96,7 +96,7 @@ Daftar variabel lingkungan yang didukung:
 | Variabel | Nilai Default | Keterangan |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `http://localhost:5000/api/v1` | URL dasar Express Back-End API saat terhubung ke server sungguhan. |
-| `VITE_USE_MOCK` | `true` | `true` untuk memakai mock data lokal (`localStorage`), `false` untuk mengirim request ke Back-End API. |
+| `VITE_USE_MOCK` | `false` | `true` untuk memakai mock data lokal (`localStorage`), `false` untuk mengirim request ke Back-End API. |
 
 ### 4. Menjalankan Server Pengembangan
 

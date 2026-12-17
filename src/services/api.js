@@ -3,11 +3,11 @@ import { mockAdapter } from '../mocks/mockApi';
 
 /**
  * Switch Mock API:
- * Ketika VITE_USE_MOCK=true (default di preview/dev), request dilayani mock adapter lokal (localStorage).
- * Ketika VITE_USE_MOCK=false, request dikirim ke Express Back-End sungguhan melalui Axios.
+ * Default false agar seluruh request terhubung langsung ke Express Back-End API.
+ * Set VITE_USE_MOCK=true hanya jika ingin preview mandiri dengan mock lokal.
  */
 export const USE_MOCK =
-  String(import.meta.env.VITE_USE_MOCK ?? import.meta.env.VITE_USE_MOCK_API ?? 'true').toLowerCase() === 'true';
+  String(import.meta.env.VITE_USE_MOCK ?? import.meta.env.VITE_USE_MOCK_API ?? 'false').toLowerCase() === 'true';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
@@ -131,11 +131,12 @@ api.interceptors.response.use(
 );
 
 /**
- * Membuka response envelope Back-End: { success: true, data, meta } → { data, meta }
+ * Membuka response envelope Back-End: { success: true, data, meta?, message? } → { data, meta, message }
  */
 export const unwrap = (res) => ({
   data: res.data?.data,
   meta: res.data?.meta,
+  message: res.data?.message,
 });
 
 export default api;

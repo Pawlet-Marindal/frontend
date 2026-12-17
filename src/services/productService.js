@@ -1,9 +1,12 @@
 import http, { unwrap } from './http';
 
+const cleanParams = (params = {}) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
+
 export const productService = {
   /** @returns {Promise<{data: Product[], meta}>} */
   async list(params = {}) {
-    return unwrap(await http.get('/products', { params }));
+    return unwrap(await http.get('/products', { params: cleanParams(params) }));
   },
   async summary() {
     return unwrap(await http.get('/products/summary')).data;

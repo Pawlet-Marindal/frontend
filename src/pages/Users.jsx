@@ -287,7 +287,13 @@ export default function Users() {
             </div>
           )}
           {loading && <TableSkeleton rows={4} cols={5} />}
-          {error && <ErrorState error={error} title="Daftar pengguna gagal dimuat" onRetry={reload} />}
+          {error && (
+            <ErrorState
+              error={error.status === 404 ? { message: 'Endpoint manajemen pengguna (/api/v1/users) belum tersedia pada server Back-End.' } : error}
+              title={error.status === 404 ? 'Manajemen pengguna belum tersedia' : 'Daftar pengguna gagal dimuat'}
+              onRetry={reload}
+            />
+          )}
           {!loading && !error && rows.length === 0 && <EmptyState icon={term ? SearchX : UsersIcon} title={term ? 'Pengguna tidak ditemukan' : 'Belum ada pengguna'} message={term ? 'Coba kata kunci lain.' : 'Tambahkan akun karyawan agar dapat mencatat transaksi.'} />}
         </div>
       </motion.div>
