@@ -1,0 +1,15 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_API_BASE_URL = "https://pawletapi.netlify.app/api/v1"
+  VITE_USE_MOCK = "false"
+  # VITE_API_BASE_URL dan VITE_USE_MOCK adalah konfigurasi publik client-side, bukan secret.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_API_BASE_URL,VITE_USE_MOCK"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
