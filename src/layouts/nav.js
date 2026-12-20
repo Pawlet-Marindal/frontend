@@ -1,4 +1,4 @@
-import { Calculator, FileText, History, LayoutDashboard, Package, User } from 'lucide-react';
+import { Calculator, FileText, History, LayoutDashboard, LineChart, Package, User } from 'lucide-react';
 
 /** Menu sesuai desain Figma. `roles` menentukan siapa yang melihat menu tersebut. */
 export const NAV_ITEMS = [
@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { to: '/catat-transaksi', label: 'Transaksi', icon: Calculator, roles: ['Pemilik', 'Karyawan'] },
   { to: '/riwayat-transaksi', label: 'Riwayat', icon: History, roles: ['Pemilik', 'Karyawan'] },
   { to: '/cetak-laporan', label: 'Laporan', icon: FileText, roles: ['Pemilik'] },
+  { to: '/analisis-data', label: 'Analisis Data', icon: LineChart, roles: ['Pemilik'] },
   { to: '/kelola-pengguna', label: 'Pengguna', icon: User, roles: ['Pemilik'] },
 ];
 
