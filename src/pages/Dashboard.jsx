@@ -7,6 +7,7 @@ import transactionImage from '../assets/transaksi.svg';
 import PageHeader from '../components/PageHeader';
 import MonthSelect from '../components/MonthSelect';
 import TrendChart from '../components/TrendChart';
+import PrediksiCard from '../components/PrediksiCard';
 import ChatbotWidget from '../components/ChatbotWidget';
 import { AnimatedNumber } from '../components/Counter';
 import { EmptyState, ErrorState, Skeleton, Spinner, TableSkeleton } from '../components/States';
@@ -93,7 +94,6 @@ function InsightsCard({ month }) {
           <h2 className="text-[17px] font-bold text-ink-900">Insight &amp; Rekomendasi</h2>
           <p className="text-[12.5px] text-ink-500">Hasil analisis data penjualan toko Anda</p>
         </div>
-        <span className="badge bg-primary-50 text-primary-700">Data Science</span>
       </div>
       {loading ? (
         <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
@@ -424,6 +424,7 @@ export default function Dashboard() {
         </motion.div>
 
         <InsightsCard month={month} />
+        <PrediksiCard month={month} />
       </motion.div>
 
       <ChatbotWidget />
