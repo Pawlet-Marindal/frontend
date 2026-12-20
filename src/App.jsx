@@ -12,6 +12,7 @@ const Cashier = lazy(() => import('./pages/Cashier'));
 const History = lazy(() => import('./pages/History'));
 const Report = lazy(() => import('./pages/Report'));
 const Users = lazy(() => import('./pages/Users'));
+const AnalisisData = lazy(() => import('./pages/AnalisisData'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 function FullScreenLoader() {
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/catat-transaksi" element={<Protected roles={both}><Cashier /></Protected>} />
           <Route path="/riwayat-transaksi" element={<Protected roles={both}><History /></Protected>} />
           <Route path="/cetak-laporan" element={<Protected roles={['Pemilik']}><Report /></Protected>} />
+          <Route path="/analisis-data" element={<Protected roles={['Pemilik']}><AnalisisData /></Protected>} />
           <Route path="/kelola-pengguna" element={<Protected roles={['Pemilik']}><Users /></Protected>} />
           <Route path="/pengaturan" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
